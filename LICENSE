@@ -1,0 +1,16 @@
+MetaX LifeScience Toolkit is maintained and distributed by MetaX Integrated
+Circuits (Shanghai) Co., Ltd. It includes material adapted from the NVIDIA
+BioNeMo Agent Toolkit.
+
+Unless otherwise specified in the applicable file or directory, the
+following licensing terms apply:
+
+- Source code (scripts, tests, build tooling) is licensed under the
+  Apache License, Version 2.0. See LICENSE-APACHE-2.0 for the full text.
+  SPDX-License-Identifier: Apache-2.0
+
+- Skills, documentation, and other creative/content files (SKILL.md,
+  workflow definitions, README files) are additionally available under
+  the Creative Commons Attribution 4.0 International License (CC-BY-4.0).
+  See LICENSE-CC-BY-4.0 for the full text.
+  SPDX-License-Identifier: CC-BY-4.0

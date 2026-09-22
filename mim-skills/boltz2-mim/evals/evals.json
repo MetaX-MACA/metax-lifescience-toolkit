@@ -1,0 +1,152 @@
+{
+  "skill_name": "boltz2-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I want to predict the structure of insulin using Boltz2 MIM. The sequence is MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN. Use an existing MIM API.",
+      "expected_output": "A working Python script that reads the MIM base URL from BOLTZ2_MIM_BASE_URL, submits the insulin sequence as a protein polymer to the Boltz2 MIM predict endpoint, saves the returned mmCIF structure to a .cif file, and prints the confidence score.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the Boltz2 MIM prediction path with a configurable base URL",
+          "check": "Script builds a URL ending with '/biology/mit/boltz2/predict' and reads BOLTZ2_MIM_BASE_URL or uses a local default"
+        },
+        {
+          "id": "protein-molecule-type",
+          "description": "Polymer payload sets molecule_type to 'protein'",
+          "check": "Script contains 'molecule_type' and 'protein'"
+        },
+        {
+          "id": "saves-cif-output",
+          "description": "Saves the returned structure to a .cif file",
+          "check": "Script writes structure content to a file with .cif extension"
+        },
+        {
+          "id": "reports-confidence-score",
+          "description": "Prints or displays the confidence_scores from the response",
+          "check": "Script references 'confidence_scores' from the response"
+        },
+        {
+          "id": "no-hardcoded-host",
+          "description": "Does not hard-code a deployment-specific host",
+          "check": "Script uses BOLTZ2_MIM_BASE_URL or localhost default instead of embedding a fixed remote host"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "prompt": "I have a protein target (sequence: MTEYKLVVVGACGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVID) and I want to dock aspirin (SMILES: CC(=O)OC1=CC=CC=C1C(=O)O) to it and get a binding affinity score. Use the MIM API. My BOLTZ2_MIM_BASE_URL is already set in my environment.",
+      "expected_output": "A working Python script that submits a protein+ligand request with predict_affinity=true on the ligand, saves the structure, and prints pIC50, affinity prediction value, and binding probability from the affinities response.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the Boltz2 MIM prediction endpoint path",
+          "check": "Script contains '/biology/mit/boltz2/predict' and reads BOLTZ2_MIM_BASE_URL"
+        },
+        {
+          "id": "smiles-in-ligand",
+          "description": "Includes ligand with the aspirin SMILES string",
+          "check": "Script contains 'smiles' and 'CC(=O)OC1=CC=CC=C1C(=O)O'"
+        },
+        {
+          "id": "predict-affinity-flag",
+          "description": "Sets predict_affinity=True on the ligand",
+          "check": "Script contains 'predict_affinity' and 'True'"
+        },
+        {
+          "id": "affinity-output-pic50",
+          "description": "Reads and reports affinity_pic50 from response",
+          "check": "Script references 'affinity_pic50' or 'affinities'"
+        },
+        {
+          "id": "affinity-output-pred-value",
+          "description": "Reads and reports affinity_pred_value",
+          "check": "Script references 'affinity_pred_value'"
+        },
+        {
+          "id": "affinity-output-binary-prob",
+          "description": "Reads and reports affinity_probability_binary",
+          "check": "Script references 'affinity_probability_binary'"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "Help me set up the Boltz2 MIM locally with Docker. I have a local model directory and an accelerator device available. Once it's running, predict the structure of this short peptide: ACDEFGHIKLMNPQRSTVWY",
+      "expected_output": "Step-by-step Docker setup commands that use shell environment first and optional repo-root .env overrides, require MIM_IMAGE and MIM_MODEL_HOST_ROOT, default MIM_API_PORT to 18002, mount the model directory into the container, list the required Boltz2 cache files, run health checks, then send a local request to localhost:${MIM_API_PORT} and save the output .cif file.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-command",
+          "description": "Includes a docker run command for local MIM",
+          "check": "Output contains 'docker run' and uses MIM_IMAGE from the environment"
+        },
+        {
+          "id": "model-mount-contract",
+          "description": "Local setup requires and mounts MIM_MODEL_HOST_ROOT",
+          "check": "Output requires MIM_MODEL_HOST_ROOT and mounts it into the container"
+        },
+        {
+          "id": "required-model-files",
+          "description": "Lists the required Boltz2 model cache files",
+          "check": "Output references boltz2_conf.ckpt, boltz2_aff.ckpt, and mols\/CCD.pkl"
+        },
+        {
+          "id": "configurable-port-default",
+          "description": "Local setup uses MIM_API_PORT with default 18002",
+          "check": "Output references MIM_API_PORT and default value 18002"
+        },
+        {
+          "id": "accelerator-device-flags",
+          "description": "docker run command includes accelerator device configuration",
+          "check": "Output contains '--device' or clearly instructs adding the required accelerator device flags"
+        },
+        {
+          "id": "health-check-loop",
+          "description": "Includes a health check before submitting the prediction",
+          "check": "Output contains health check against /v1/health/ready"
+        },
+        {
+          "id": "local-endpoint-url",
+          "description": "Prediction uses the local endpoint with the configured port",
+          "check": "Script contains 'localhost' and '/biology/mit/boltz2/predict'"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "I want to predict a protein-DNA complex with Boltz2 MIM, and I already generated an A3M alignment for the protein. Protein chain A: MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT. DNA chain B: ATCGATCGATCG. Show me how to include the precomputed A3M in the MIM API request, save the mmCIF, and print the confidence score. My BOLTZ2_MIM_BASE_URL is already set.",
+      "expected_output": "A Python script that calls the Boltz2 MIM endpoint and submits a multi-polymer protein-DNA payload where the protein polymer contains an MSA dict whose A3M record uses alignment, format, and rank fields, not the stale data field. The script saves the returned mmCIF and prints confidence_scores.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the Boltz2 MIM endpoint path with BOLTZ2_MIM_BASE_URL",
+          "check": "Script contains '/biology/mit/boltz2/predict' and reads BOLTZ2_MIM_BASE_URL"
+        },
+        {
+          "id": "protein-dna-polymers",
+          "description": "Payload includes both protein and DNA polymers",
+          "check": "Script payload contains both a protein polymer and a dna polymer"
+        },
+        {
+          "id": "msa-record-shape",
+          "description": "Uses the validated Boltz2 MSA record shape on the protein polymer",
+          "check": "Script nests an msa dict under the protein polymer and the A3M record contains 'alignment', 'format', and 'rank'"
+        },
+        {
+          "id": "no-stale-data-field",
+          "description": "Does not use the stale MSA data field",
+          "check": "Script does not use {'data': ...} or a 'data' field inside the MSA record"
+        },
+        {
+          "id": "saves-cif-and-confidence",
+          "description": "Saves the returned structure and reports confidence_scores",
+          "check": "Script writes structure content to a .cif file and references 'confidence_scores' from the response"
+        }
+      ]
+    }
+  ]
+}

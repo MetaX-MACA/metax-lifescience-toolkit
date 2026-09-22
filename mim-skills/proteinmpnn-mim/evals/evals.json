@@ -1,0 +1,157 @@
+{
+  "skill_name": "proteinmpnn-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I have a protein backbone PDB file (1R42.pdb) and I want to design 10 protein sequences that will fold into it using ProteinMPNN. Use an existing local MIM endpoint.",
+      "expected_output": "A Python script that reads 1R42.pdb, calls the local ProteinMPNN MIM endpoint, sends the PDB content as input_pdb with num_seq_per_target=10, and saves the returned multi-FASTA to a .fa file.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the correct local ProteinMPNN MIM endpoint URL",
+          "check": "Script contains '/biology/ipd/proteinmpnn/predict' and no '/v1/' prefix on the prediction endpoint"
+        },
+        {
+          "id": "input-pdb-field",
+          "description": "Sends PDB file content as 'input_pdb' field (inline string, not file path)",
+          "check": "Script reads 1R42.pdb and passes its content to 'input_pdb' field in the payload"
+        },
+        {
+          "id": "num-seq-per-target",
+          "description": "num_seq_per_target is set to 10",
+          "check": "Script contains 'num_seq_per_target' and '10'"
+        },
+        {
+          "id": "saves-mfasta-output",
+          "description": "Saves the mfasta string from the response to a .fa file",
+          "check": "Script accesses 'mfasta' from response and writes it to a file with .fa or .fasta extension"
+        },
+        {
+          "id": "scores-reported",
+          "description": "Reports scores only for designed sequences",
+          "check": "Script accounts for the native/WT FASTA row when present and pairs scores with designed sequences, not the WT row"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "prompt": "I want to redesign chain A of my protein structure (structure.pdb) while keeping chain B fixed. Generate 5 sequences at sampling temperature 0.2, excluding cysteines. Use the ProteinMPNN MIM API.",
+      "expected_output": "A Python script targeting the MIM endpoint with input_pdb_chains=['A'], num_seq_per_target=5, sampling_temp=[0.2], and omit_AAs=['C'], reading structure.pdb and saving the designed sequences.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains '/biology/ipd/proteinmpnn/predict' and no '/v1/' prefix on the prediction endpoint"
+        },
+        {
+          "id": "input-pdb-chains",
+          "description": "Uses input_pdb_chains to limit design to chain A",
+          "check": "Script contains 'input_pdb_chains' and 'A'"
+        },
+        {
+          "id": "sampling-temp-array",
+          "description": "sampling_temp is passed as an array (even for a single value)",
+          "check": "Script contains 'sampling_temp' with value [0.2] or as a list containing 0.2"
+        },
+        {
+          "id": "omit-cysteines",
+          "description": "omit_AAs excludes cysteine ('C')",
+          "check": "Script contains 'omit_AAs' and 'C'"
+        },
+        {
+          "id": "num-seq-5",
+          "description": "num_seq_per_target is set to 5",
+          "check": "Script contains 'num_seq_per_target' and '5'"
+        },
+        {
+          "id": "saves-output",
+          "description": "Saves designed sequences to a FASTA file",
+          "check": "Script writes the mfasta response to a file"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "Help me set up ProteinMPNN locally with Docker and design sequences for my structure file backbone.pdb. I have a MetaX GPU machine, and MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "Docker setup commands using MIM_IMAGE, MIM_MODEL_HOST_ROOT, and host-side MIM_API_PORT defaulting to 18001; map that host port to fixed container port 8000, set MIM_PORT=8000, mount the model directory read-only, set MIM_MODEL_ROOT, include required MetaX device flags, then run a health check and request script against localhost:18001.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-image-variable",
+          "description": "Uses configurable container image variable",
+          "check": "Output contains 'MIM_IMAGE' and uses it as the Docker image instead of requiring a hardcoded image tag"
+        },
+        {
+          "id": "device-flags",
+          "description": "Compose or a manual alternative exposes both MetaX GPU devices and grants video group access",
+          "check": "Output confirms that the deployment exposes both /dev/mxcd and /dev/dri and grants the container video group access; a Docker Compose deployment may declare them via the devices and group_add keys, while a manual docker run alternative may show '--device=/dev/mxcd', '--device=/dev/dri', and '--group-add video'"
+        },
+        {
+          "id": "env-contract-and-model-mount",
+          "description": "Local setup uses the MIM env contract and read-only external model mount",
+          "check": "Output requires MIM_MODEL_HOST_ROOT, supports host-side MIM_API_PORT defaulting to 18001, mounts MIM_MODEL_HOST_ROOT read-only, and sets MIM_MODEL_ROOT"
+        },
+        {
+          "id": "fixed-container-api-port",
+          "description": "Maps the configurable host API port to the fixed container API port",
+          "check": "Output maps MIM_API_PORT to container port 8000 and sets MIM_PORT=8000; it must not use MIM_API_PORT as the service listen-port environment variable"
+        },
+        {
+          "id": "health-check",
+          "description": "Includes health check before sending request",
+          "check": "Output contains health check against localhost on port 18001 or MIM_API_PORT with '/v1/health/ready'"
+        },
+        {
+          "id": "local-endpoint-no-v1",
+          "description": "Local request uses path without /v1/ prefix",
+          "check": "Script contains 'localhost:18001/biology/ipd/proteinmpnn/predict' or 'localhost:${MIM_API_PORT}/biology/ipd/proteinmpnn/predict'"
+        },
+        {
+          "id": "input-pdb-inline",
+          "description": "PDB content is sent inline in input_pdb field, not as a file path",
+          "check": "Script reads backbone.pdb file content and passes the string content to input_pdb"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "I want to design diverse protein sequences for my scaffold (protein.pdb) to explore sequence space. Use the soluble protein model, generate sequences at three different temperatures (0.1, 0.3, 0.5) to get diverse candidates, and exclude methionine. Use the MIM API.",
+      "expected_output": "A Python script with use_soluble_model=True, sampling_temp=[0.1, 0.3, 0.5], and omit_AAs=['M'], calling the MIM endpoint and saving the multi-FASTA output.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains '/biology/ipd/proteinmpnn/predict' and no '/v1/' prefix on the prediction endpoint"
+        },
+        {
+          "id": "soluble-model",
+          "description": "use_soluble_model is set to True",
+          "check": "Script contains 'use_soluble_model' and 'True'"
+        },
+        {
+          "id": "multiple-temperatures",
+          "description": "sampling_temp contains multiple temperature values",
+          "check": "Script contains 'sampling_temp' with a list containing 0.1, 0.3, and 0.5 (or similar multiple values)"
+        },
+        {
+          "id": "omit-methionine",
+          "description": "omit_AAs excludes methionine ('M')",
+          "check": "Script contains 'omit_AAs' and 'M'"
+        },
+        {
+          "id": "saves-mfasta",
+          "description": "Saves multi-FASTA output to a file",
+          "check": "Script writes mfasta from response to a .fa or .fasta file"
+        },
+        {
+          "id": "pdb-read-inline",
+          "description": "Reads PDB file and passes content inline (not path)",
+          "check": "Script reads protein.pdb and passes its text content as input_pdb string"
+        }
+      ]
+    }
+  ]
+}

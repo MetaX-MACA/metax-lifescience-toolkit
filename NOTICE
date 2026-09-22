@@ -1,0 +1,60 @@
+MetaX LifeScience Toolkit
+
+Maintained and distributed by MetaX Integrated Circuits (Shanghai) Co., Ltd.
+
+This project includes material adapted from the NVIDIA BioNeMo Agent Toolkit for
+MetaX hardware and MIM service contracts. Modifications include repository
+rebranding, adaptation of upstream service integrations to MetaX MIM, local
+endpoint and deployment guidance, evaluation updates, and workflow utilities.
+
+
+Copyright (c) 2026 MetaX Integrated Circuits (Shanghai) Co., Ltd.
+This copyright notice covers only MetaX's original additions and
+modifications to the skills and documentation. It does not assert
+ownership of the underlying NVIDIA material or other third-party content.
+
+
+When redistributing or adapting MetaX-authored skills and documentation, use
+the following attribution in addition to the applicable upstream attribution:
+
+  MetaX LifeScience Toolkit
+  Original additions and modifications: 
+  Copyright (c) 2026 MetaX Integrated Circuits (Shanghai) Co., Ltd.
+  Available under CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+  Source: https://github.com/MetaX-MACA/metax-lifescience-toolkit
+
+=======================================================================
+UPSTREAM ATTRIBUTION
+=======================================================================
+
+The following notice is retained for the NVIDIA material included in and
+adapted by this project. Nothing in this notice implies endorsement by NVIDIA.
+
+BioNeMo Agent Toolkit
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This project is dual-licensed:
+
+  - Source code (scripts, tests, build tooling) is licensed under the
+    Apache License, Version 2.0. See LICENSE-APACHE-2.0 for the full text,
+    or visit http://www.apache.org/licenses/LICENSE-2.0
+
+  - Skills, documentation, and content files (SKILL.md, workflow definitions,
+    README files) are additionally available under the Creative Commons
+    Attribution 4.0 International License (CC-BY-4.0). See LICENSE-CC-BY-4.0
+    for the full text, or visit https://creativecommons.org/licenses/by/4.0/
+
+SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+
+=======================================================================
+ATTRIBUTION REQUIREMENT (CC-BY-4.0)
+=======================================================================
+
+When redistributing or adapting the skills and documentation content
+from this work, the following attribution must be included in a manner
+reasonable to the medium or means used:
+
+  BioNeMo Agent Toolkit
+  Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+  Licensed under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
