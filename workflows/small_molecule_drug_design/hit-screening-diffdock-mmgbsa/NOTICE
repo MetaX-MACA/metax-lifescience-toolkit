@@ -1,0 +1,23 @@
+Hit Screening: DiffDock + MM/GBSA Skill
+
+MetaX-authored:
+All scripts in scripts/ (build_library.py, batch_diffdock.py,
+evaluate_screen.py), the SKILL.md, references, README, and evals are original
+contributions.
+Copyright (c) 2026 MetaX Integrated Circuits (Shanghai) Co., Ltd.
+
+Dataset sources (downloaded at run time, not redistributed in this repository):
+- Actives, receptor structures, and experimental affinities: Open Force Field
+  protein-ligand benchmark (https://github.com/openforcefield/protein-ligand-benchmark),
+  data license CC-BY-4.0; affinities originate from the Schrodinger JACS FEP
+  benchmark (Wang et al., J. Am. Chem. Soc. 2015, 137, 2695-2703,
+  doi:10.1021/ja512751q).
+- Property-matched decoys: DUD-E (https://dude.docking.org/, Mysinger et al.,
+  J. Med. Chem. 2012, 55, 6582-6594, doi:10.1021/jm300687e), free for research
+  use with citation.
+
+Metrics:
+The BEDROC implementation in scripts/evaluate_screen.py follows Truchon, J.-F.;
+Bayly, C.I. Evaluating Virtual Screening Methods: Good and Bad Metrics for the
+"Early Recognition" Problem. J. Chem. Inf. Model. 2007, 47, 488-508
+(doi:10.1021/ci600426e), ported from the enrichvs R package implementation.

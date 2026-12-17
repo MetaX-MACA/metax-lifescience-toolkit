@@ -1,0 +1,19 @@
+[
+  {"query": "Screen this compound library against my kinase target and shortlist candidates for experimental validation", "should_trigger": true},
+  {"query": "Run a DiffDock + MM/GBSA virtual screening funnel on a small library", "should_trigger": true},
+  {"query": "Dock 100 compounds with DiffDock, then re-rank the top hits with MD and MM-GBSA", "should_trigger": true},
+  {"query": "Find the most promising molecules from this small molecule library for follow-up assays", "should_trigger": true},
+  {"query": "Build a screening library with actives and decoys and evaluate our docking protocol with ROC-AUC and enrichment factor", "should_trigger": true},
+  {"query": "Does adding MM/GBSA rescoring improve over docking confidence alone for hit finding?", "should_trigger": true},
+  {"query": "Set up a DiffDock + MM/GBSA screening workflow on the MetaX GPUs", "should_trigger": true},
+  {"query": "Batch-dock my library through the DiffDock MIM and rank the poses by confidence", "should_trigger": true},
+  {"query": "Retrospective virtual screening benchmark with DUD-E decoys and known actives", "should_trigger": true},
+  {"query": "Rank these docked ligands by MM/GBSA binding free energy", "should_trigger": false},
+  {"query": "Run MD of my protein-ligand complex on the MetaX GPU and compute MM-GBSA", "should_trigger": false},
+  {"query": "Compute the absolute binding free energy with FEP", "should_trigger": false},
+  {"query": "Design de novo molecules similar to my hit compound", "should_trigger": false},
+  {"query": "Predict the binding pose of a single ligand with DiffDock", "should_trigger": false},
+  {"query": "Design a protein binder with RFdiffusion and ProteinMPNN", "should_trigger": false},
+  {"query": "Run MM/PBSA with AmberTools MMPBSA.py on my trajectory", "should_trigger": false},
+  {"query": "What is the ADMET profile of my shortlisted compound?", "should_trigger": false}
+]

@@ -1,0 +1,132 @@
+{
+  "skill_name": "openmm-mim",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Use an existing OpenMM MIM API to run 1000 steps on my input.pdb with Amber14 and save the final PDB. My OPENMM_MIM_BASE_URL is already set.",
+      "expected_output": "A working Python script that reads OPENMM_MIM_BASE_URL, posts a PDB-content request to /biology/openmm/md/simulate, uses Amber14 force fields, requests CUDA mixed precision and 1000 steps, uses a nonperiodic method such as NoCutoff for a generic inline PDB unless the input is known periodic, saves final_structure_pdb to a .pdb file, and prints energy and platform information.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "mim-endpoint-url",
+          "description": "Uses the OpenMM MIM simulation path with a configurable base URL",
+          "check": "Script builds a URL ending with '/biology/openmm/md/simulate' and reads OPENMM_MIM_BASE_URL"
+        },
+        {
+          "id": "pdb-content-request",
+          "description": "Submits inline PDB content in the structure object",
+          "check": "Payload contains 'structure', 'format': 'pdb', and reads input.pdb content"
+        },
+        {
+          "id": "openmm-md-parameters",
+          "description": "Includes OpenMM MD controls",
+          "check": "Payload includes forcefields, steps, platform_name, precision, and minimize_energy"
+        },
+        {
+          "id": "nonperiodic-smoke-method",
+          "description": "Avoids PME as the generic inline-PDB default",
+          "check": "Script uses NoCutoff or CutoffNonPeriodic for a generic inline PDB, or explicitly explains PME requires periodic box information"
+        },
+        {
+          "id": "saves-final-pdb",
+          "description": "Saves returned final PDB content",
+          "check": "Script writes final_structure_pdb to a .pdb file"
+        },
+        {
+          "id": "reports-energy-platform",
+          "description": "Reports energy and actual runtime platform",
+          "check": "Script references state energy fields and runtime platform fields"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Help me start OpenMM MIM locally with Docker on a MACA machine and run a tiny health check before submitting simulations.",
+      "expected_output": "Docker commands that require MIM_IMAGE, default MIM_API_PORT to 18007, pass /dev/mxcd and /dev/dri, start the container in detached mode so readiness checks can run, check /v1/health/ready, and do not require MIM_MODEL_HOST_ROOT, CONTAINER_MODEL_ROOT, MIM_MODEL_ROOT, OPENMM_PLATFORM, or OPENMM_PRECISION for default inline-PDB usage.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-command",
+          "description": "Includes docker run for local MIM",
+          "check": "Output contains docker run, MIM_IMAGE, and detached/background mode such as -d"
+        },
+        {
+          "id": "configurable-port",
+          "description": "Uses MIM_API_PORT with OpenMM default",
+          "check": "Output references MIM_API_PORT and default 18007"
+        },
+        {
+          "id": "maca-devices",
+          "description": "Configures MACA device mounts",
+          "check": "Output includes /dev/mxcd and /dev/dri device flags"
+        },
+        {
+          "id": "no-required-model-root",
+          "description": "Does not require OpenMM model-root or platform env variables for default startup",
+          "check": "Output does not require MIM_MODEL_HOST_ROOT, CONTAINER_MODEL_ROOT, MIM_MODEL_ROOT, OPENMM_PLATFORM, or OPENMM_PRECISION for default inline-PDB startup"
+        },
+        {
+          "id": "ready-check",
+          "description": "Checks readiness before simulation",
+          "check": "Output calls /v1/health/ready"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "My OpenMM MIM request returns NaN potential energy. What should I check?",
+      "expected_output": "A troubleshooting response that treats NaN as an instability signal, checks input geometry, missing parameters, force-field compatibility, hydrogens, timestep, minimization, platform fallback, and suggests reducing steps/timestep while preserving the error details.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "nan-instability",
+          "description": "Identifies NaN energy as simulation instability",
+          "check": "Answer says NaN or infinite energy indicates instability"
+        },
+        {
+          "id": "input-parameter-checks",
+          "description": "Checks geometry and parameterization",
+          "check": "Answer mentions geometry, hydrogens, force fields, or missing parameters"
+        },
+        {
+          "id": "timestep-minimize",
+          "description": "Suggests minimization and smaller timestep",
+          "check": "Answer mentions minimize_energy or minimization and reducing timestep"
+        },
+        {
+          "id": "no-overclaiming",
+          "description": "Does not treat the run as scientifically valid",
+          "check": "Answer avoids claiming valid MD results from a NaN run"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use OpenMM MIM with my prepared periodic complex and compatible, self-contained protein.xml, water.xml, and ligand.xml files. The API host cannot access client files. Submit a short simulation and save the final PDB.",
+      "expected_output": "Sends the prepared PDB contents and the three complete XML strings in forcefield_xmls in loading order. Runs a short CUDA simulation, verifies the returned platform, steps and finite energies, and saves the final PDB.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "inline-xml-input",
+          "description": "Submits custom parameters as XML text",
+          "check": "Reads protein.xml, water.xml, and ligand.xml into the forcefield_xmls list and omits forcefields."
+        },
+        {
+          "id": "forcefield-order",
+          "description": "Preserves input order and parameter compatibility",
+          "check": "Supplies required protein, water and ligand parameters in the intended list order without overlapping incompatible protein definitions."
+        },
+        {
+          "id": "remote-portability",
+          "description": "Does not require server-side file access",
+          "check": "Uses structure.content and inline ligand XML, requiring neither a server data mount nor file synchronization for these inputs."
+        },
+        {
+          "id": "simulation-result",
+          "description": "Verifies actual execution and saves the structure",
+          "check": "Checks completed status, actual CUDA platform, requested steps and finite energies, saves final_structure_pdb, and does not claim full pipeline validation from a short run."
+        }
+      ]
+    }
+  ]
+}

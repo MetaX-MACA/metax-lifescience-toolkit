@@ -1,0 +1,33 @@
+MM/GBSA Binding Affinity Skill
+
+Upstream material:
+The MM/GBSA rescoring logic in scripts/compute_mmgbsa.py is adapted from the
+AtomisticSkills project (skills/drug-mmpbsa-gbsa).
+Copyright (c) 2026 Bowen Deng.
+Licensed under the MIT License.
+
+Upstream data:
+The CDK2 benchmark example (examples/cdk2-benchmark) is derived from the Open
+Force Field protein-ligand benchmark repository
+(https://github.com/openforcefield/protein-ligand-benchmark), which repackages
+the CDK2 target of the Schrodinger JACS FEP benchmark (Wang et al., J. Am.
+Chem. Soc. 2015, 137, 2695-2703, doi:10.1021/ja512751q). Data license CC-BY-4.0.
+
+Bundled force-field data (software/ff14SB.xml, software/phosaa14SB.xml):
+Converted from AmberTools 24.8 parameter files (oldff/leaprc.ff14SB,
+leaprc.phosaa14SB). These are force-field parameter data, not Apache-licensed
+code; redistribution requires citation:
+- Maier, J.A.; Martinez, C.; Kasavajhala, K.; Wickstrom, L.; Hauser, K.E.;
+  Simmerling, C. ff14SB: Improving the Accuracy of Protein Side Chain and
+  Backbone Parameters from ff99SB. J. Chem. Theory Comput. 2015, 11, 3696-3713.
+- Raguette, L.E.; Cuomo, A.E.; Belfon, K.A.A.; Tian, C.; Hazoglou, V.;
+  Witek, G.; Telehany, S.M.; Wu, Q.; Simmerling, C. phosaa14SB and phosaa19SB:
+  Updated Amber Force Field Parameters for Phosphorylated Amino Acids.
+  J. Chem. Theory Comput. 2024, 20, 7199-7209.
+
+MetaX modifications:
+Copyright (c) 2026 MetaX Integrated Circuits (Shanghai) Co., Ltd.
+This copyright notice applies only to MetaX's original contributions:
+scripts/prepare_complex.py, scripts/pool_replicates.py,
+software/tpo_bonds.xml, and the MIM orchestration, references, and evals —
+adapted for MetaX hardware and MIM service contracts.

@@ -1,0 +1,16 @@
+[
+  {"query": "Design a protein binder against my target protein using BoltzGen MIM", "should_trigger": true},
+  {"query": "Use BoltzGen to design a cyclic peptide against this antigen", "should_trigger": true},
+  {"query": "I need to design a nanobody CDR against a target - can BoltzGen help?", "should_trigger": true},
+  {"query": "Run a local BoltzGen MIM container and generate binder candidates", "should_trigger": true},
+  {"query": "I want a protein that binds this small molecule - design it with BoltzGen", "should_trigger": true},
+  {"query": "Generate BoltzGen designs locally with Docker and save the CIF files", "should_trigger": true},
+  {"query": "Rerun the BoltzGen filtering step with stricter RMSD thresholds", "should_trigger": true},
+  {"query": "Redesign residues 50-60 of my protein using BoltzGen", "should_trigger": true},
+  {"query": "How do I write a BoltzGen YAML design spec with binding site constraints?", "should_trigger": true},
+  {"query": "Predict the structure of a single protein sequence - I just want one structure", "should_trigger": false},
+  {"query": "Run BLAST to find homologs for this protein sequence", "should_trigger": false},
+  {"query": "Dock a small molecule to a known protein structure", "should_trigger": false},
+  {"query": "Generate drug-like molecules with GenMol", "should_trigger": false},
+  {"query": "Fold an existing protein sequence with Boltz2 and report confidence", "should_trigger": false}
+]

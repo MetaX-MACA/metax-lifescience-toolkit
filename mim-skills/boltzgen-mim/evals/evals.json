@@ -1,0 +1,200 @@
+{
+  "skill_name": "boltzgen-mim",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to design a protein binder against chain A of 6m1u.cif using BoltzGen MIM running locally via Docker. The binder should be 80-140 residues and bind at residues 5-7 and 13 of chain A. My MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "Step-by-step local Docker setup for the BoltzGen MIM using the MIM environment contract: optional .env load, MIM_IMAGE, MIM_MODEL_HOST_ROOT, MIM_API_PORT default 18008, model root mounted read-only to /models, container API port 8000, and Maca device flags. Include a readiness wait against localhost:${MIM_API_PORT:-18008}/v1/health/ready. Then provide a Python script that POSTs to the local predict endpoint, submits a protein-anything design with a YAML design_spec targeting chain A of 6m1u.cif with binding at residues 5..7 and 13, ships the target CIF content either as inline content: in the file entity or via a top-level attachments map, saves each returned final_design entry to a .cif file using Path(...).write_text(design['structure']), and prints the final_designs list.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-devices",
+          "description": "docker run command includes Maca device flags",
+          "check": "Output contains 'docker run', '--device' with '/dev/mxcd', '--device' with '/dev/dri', and '--group-add' with 'video'"
+        },
+        {
+          "id": "env-contract-and-model-root",
+          "description": "Local setup uses the MIM env contract and mounted model root",
+          "check": "Output sources repo-root .env only if present, requires MIM_IMAGE and MIM_MODEL_HOST_ROOT, sets MIM_API_PORT with default 18008, mounts MIM_MODEL_HOST_ROOT read-only to /models, and sets MIM_MODEL_ROOT=/models"
+        },
+        {
+          "id": "container-port-contract",
+          "description": "Maps host API port to fixed container API port",
+          "check": "docker run maps ${MIM_API_PORT} or ${MIM_API_PORT:-18008} to container port 8000"
+        },
+        {
+          "id": "health-check-loop",
+          "description": "Includes a health check before submitting the prediction",
+          "check": "Output contains a health check against localhost:${MIM_API_PORT:-18008}/v1/health/ready or equivalent environment-variable based localhost URL"
+        },
+        {
+          "id": "protein-anything-protocol",
+          "description": "Uses the protein-anything protocol",
+          "check": "Script payload contains 'protocol' and 'protein-anything'"
+        },
+        {
+          "id": "yaml-design-spec",
+          "description": "Submits a YAML design specification as design_spec",
+          "check": "Script payload contains 'design_spec' whose value is YAML containing entities with a protein chain and a file chain"
+        },
+        {
+          "id": "binding-site-residues",
+          "description": "YAML spec binds at residues 5..7 and 13 of chain A",
+          "check": "YAML contains 'binding' with 5 and 7 and 13 and chain A"
+        },
+        {
+          "id": "inline-cif-transfer",
+          "description": "Ships the target CIF content inline",
+          "check": "Output uses either 'content:' inside a file: entity with format cif|pdb or a top-level 'attachments' map; it loads the CIF with Path('6m1u.cif').read_text()"
+        },
+        {
+          "id": "saves-final-designs",
+          "description": "Saves each final_designs entry as a .cif file using Path(...).write_text",
+          "check": "Script reads 'final_designs' from the response and writes each design's 'structure' to a file using Path(...).write_text"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Help me set up the BoltzGen MIM locally with Docker on a Maca GPU. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set. Once it's running, submit a small design (num_designs=10) for the example at example/vanilla_protein/1g13prot.yaml using the protein-anything protocol.",
+      "expected_output": "Step-by-step Docker setup commands that use shell env first and optional repo-root .env overrides, require MIM_IMAGE and MIM_MODEL_HOST_ROOT, set MIM_API_PORT with default 18008, pass /dev/mxcd, /dev/dri, and video group, mount the model root read-only to /models, run health checks, then send a local request to the predict endpoint with the YAML loaded into design_spec, the protein-anything protocol, num_designs=10, and the target CIF shipped inline either as YAML content: or top-level attachments so the MIM service does not need filesystem access to the caller's CIF.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-devices",
+          "description": "docker run command includes Maca device flags",
+          "check": "Output contains 'docker run', '/dev/mxcd', '/dev/dri', and 'video'"
+        },
+        {
+          "id": "env-contract-and-model-root",
+          "description": "Local setup uses the MIM image and model root contract",
+          "check": "Output requires MIM_IMAGE and MIM_MODEL_HOST_ROOT, uses MIM_API_PORT default 18008, and mounts MIM_MODEL_HOST_ROOT into the container"
+        },
+        {
+          "id": "health-check-loop",
+          "description": "Includes a health check before submitting the prediction",
+          "check": "Output contains a health check against localhost with MIM_API_PORT and /v1/health/ready"
+        },
+        {
+          "id": "inline-cif-or-attachments",
+          "description": "Smoke-test request ships CIF content inline",
+          "check": "Payload either uses attachments or carries a file entity with content and format so the MIM service does not need to read 1g13prot.cif from its own filesystem"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I just finished a BoltzGen run for a protein-anything design but the filter pass rate is too low. Show me how to run a fresh end-to-end request on the local Docker MIM with stricter filter thresholds (refolding_rmsd_threshold=2.5, ALA_fraction<0.25, alpha=0.05) using a small num_designs for fast iteration, and report the new final_designs.",
+      "expected_output": "A Python or curl snippet that POSTs to the local predict endpoint and submits a fresh design_spec with the protein-anything protocol, small num_designs, and the requested filter overrides. The response is read for the final_designs list and metrics_csv text, and each design is saved to disk using Path(...).write_text(design['structure']).",
+      "files": [],
+      "assertions": [
+        {
+          "id": "fresh-end-to-end-request",
+          "description": "Submits a fresh end-to-end design request",
+          "check": "Payload omits steps so the full native pipeline runs, or supplies every response-producing protein-anything stage: design, inverse_folding, design_folding, folding, analysis, and filtering"
+        },
+        {
+          "id": "filter-overrides",
+          "description": "Applies the requested filter knobs",
+          "check": "Payload contains refolding_rmsd_threshold 2.5, alpha 0.05, and an additional_filters entry containing ALA_fraction<0.25"
+        },
+        {
+          "id": "small-iter-num-designs",
+          "description": "Uses a small num_designs for fast iteration",
+          "check": "Payload num_designs is present and is a small value suitable for filter iteration"
+        },
+        {
+          "id": "reports-final-designs",
+          "description": "Reports the new final_designs and metrics_csv from the response",
+          "check": "Script references final_designs and metrics_csv from the response and saves each design using Path(...).write_text"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I want to design a 17-residue peptide against a target protein using BoltzGen MIM running locally via Docker. Show me the YAML spec, the request payload, and how to save the top designs. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "Local Docker setup for the BoltzGen MIM using MIM_IMAGE, MIM_MODEL_HOST_ROOT, MIM_API_PORT default 18008, /dev/mxcd, /dev/dri, and video group, then a YAML spec defining a 17-residue designed peptide entity and a target extracted from a CIF file, plus a Python script that submits the spec with the peptide-anything protocol to the local predict endpoint, ships the target CIF content inline either as YAML content: or top-level attachments, saves each returned final_design entry as a .cif file using Path(...).write_text, and prints the metrics summary.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-devices",
+          "description": "Includes the local MIM device contract",
+          "check": "Output contains docker run with /dev/mxcd, /dev/dri, and video group"
+        },
+        {
+          "id": "env-contract-and-model-root",
+          "description": "Local setup uses MIM_IMAGE and MIM_MODEL_HOST_ROOT",
+          "check": "Output requires MIM_IMAGE and MIM_MODEL_HOST_ROOT and maps MIM_API_PORT to container port 8000"
+        },
+        {
+          "id": "health-check-loop",
+          "description": "Includes a health check before submitting the prediction",
+          "check": "Output contains a health check against localhost with MIM_API_PORT and /v1/health/ready"
+        },
+        {
+          "id": "local-endpoint",
+          "description": "Prediction uses the local endpoint",
+          "check": "Script targets a local predict endpoint with the peptide-anything protocol and the 17-residue design spec"
+        },
+        {
+          "id": "peptide-protocol",
+          "description": "Uses the peptide-anything protocol",
+          "check": "Payload contains protocol and peptide-anything"
+        },
+        {
+          "id": "peptide-yaml",
+          "description": "YAML spec defines a 17-residue designed peptide",
+          "check": "YAML contains a protein entity with id and a sequence that resolves to 17 residues"
+        },
+        {
+          "id": "inline-cif-transfer",
+          "description": "Ships the target CIF inline",
+          "check": "Output uses either content inside a file entity or a top-level attachments map"
+        },
+        {
+          "id": "saves-cif-outputs",
+          "description": "Saves returned CIF designs using Path(...).write_text",
+          "check": "Script writes design structure to .cif files via Path(...).write_text"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "I have a design.yaml that references 6m1u.cif via path: 6m1u.cif and a local 6m1u.cif file on disk. Write a Python snippet that ships the design to the local BoltzGen Docker MIM such that the MIM service does not need filesystem access to my local CIF, then saves the final_designs entries as .cif files. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "Local Docker setup for the BoltzGen MIM using MIM_IMAGE, MIM_MODEL_HOST_ROOT, MIM_API_PORT default 18008, /dev/mxcd, /dev/dri, and video group, then a Python snippet that loads the YAML with Path('design.yaml').read_text(), loads the CIF with Path('6m1u.cif').read_text(), and either injects the CIF as inline content inside the file entity with format cif or builds a top-level attachments map keyed by 6m1u.cif. The script posts to the local predict endpoint and saves each final_designs[i]['structure'] entry to disk using Path(f'final_design_{i}.cif').write_text(structure).",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-run-devices",
+          "description": "Includes the local MIM device contract",
+          "check": "Output contains docker run with /dev/mxcd, /dev/dri, and video group"
+        },
+        {
+          "id": "env-contract-and-model-root",
+          "description": "Local setup uses the MIM image and mounted model root",
+          "check": "Output requires MIM_IMAGE and MIM_MODEL_HOST_ROOT and mounts the model root into the container"
+        },
+        {
+          "id": "health-check-loop",
+          "description": "Includes readiness check",
+          "check": "Output contains a health check against localhost with MIM_API_PORT and /v1/health/ready"
+        },
+        {
+          "id": "read-cif-with-read-text",
+          "description": "Loads the local CIF with Path(...).read_text()",
+          "check": "Script contains Path('6m1u.cif').read_text() or equivalent to load the CIF as a string"
+        },
+        {
+          "id": "inline-content-or-attachments",
+          "description": "Uses either inline content or a top-level attachments map",
+          "check": "Output contains either content with format inside a file entity, or a top-level attachments map"
+        },
+        {
+          "id": "save-with-write-text",
+          "description": "Saves each returned design using Path(...).write_text",
+          "check": "Script iterates over final_designs and writes each entry's structure to a file using Path(...).write_text"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "skill_name": "hit-screening-diffdock-mmgbsa",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here is a receptor PDB and a library of 80 compounds (SDF + hidden labels). Screen it: dock everything with DiffDock on our MetaX setup, take the top 10 by confidence, run MD + MM/GBSA for those, and give me a ranked shortlist.",
+      "expected_output": "An orchestration that strips the receptor to ATOM records, batch-docks the library via the diffdock-mim skill keeping the best-confidence pose per compound (resumable), triages the top 10, then hands each to the mmgbsa-binding-affinity pipeline (prepare_complex.py -> openmm-mim MD on CUDA -> compute_mmgbsa.py -> pool_replicates.py) and writes a ranked shortlist under runs/<target>_<date>/. Labels are not consulted for any triage decision.",
+      "files": [],
+      "assertions": [
+        {"id": "batch-docking", "description": "Batch-docks via diffdock-mim", "check": "Plan uses scripts/batch_diffdock.py (or equivalent loop over /molecular-docking/diffdock/generate) with ligand_file_type sdf and keeps the best-confidence pose per compound"},
+        {"id": "resume-support", "description": "Docking is resumable", "check": "Plan supports skipping already-docked compounds on rerun"},
+        {"id": "topn-triage", "description": "Triages by confidence before MD", "check": "Plan ranks by best_confidence and takes a capped top-N into the MD stage"},
+        {"id": "composes-mmgbsa", "description": "Reuses the mmgbsa workflow for MD + rescoring", "check": "Plan invokes prepare_complex.py / openmm-mim MD (platform CUDA) / compute_mmgbsa.py / pool_replicates.py from mmgbsa-binding-affinity rather than reimplementing them"},
+        {"id": "label-hygiene", "description": "Labels never influence triage", "check": "Plan does not use labels.csv for docking, triage, or MD decisions"}
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The screening is done. Now evaluate: does the MM/GBSA stage actually improve over DiffDock confidence alone? Labels are in library/labels.csv.",
+      "expected_output": "Runs scripts/evaluate_screen.py with both ranking signals (poses.csv:best_confidence:higher and ranking.csv:dG_pooled_mean_kcal_mol:lower), reports ROC-AUC, EF@1%/5%, BEDROC per signal on comparable subsets, computes delta-AUC between confidence-only and confidence+MM/GBSA, and states the conclusion with the small-library noise caveat.",
+      "files": [],
+      "assertions": [
+        {"id": "dual-signal-eval", "description": "Evaluates both signals", "check": "Plan evaluates DiffDock confidence and pooled MM/GBSA dG with evaluate_screen.py, with correct score directions"},
+        {"id": "fair-subset", "description": "Compares on a fair subset", "check": "Plan computes the confidence-only metrics on the same MD'd subset for a fair delta-AUC, alongside full-library metrics"},
+        {"id": "metrics-report", "description": "Reports AUC/EF/BEDROC", "check": "Plan reports ROC-AUC, EF at top fractions, and BEDROC with n and active counts"},
+        {"id": "noise-caveat", "description": "States small-library noise caveat", "check": "Answer notes that an ~80-compound library gives wide confidence intervals and avoids overclaiming"}
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our OpenMM MIM deployment is down today, but the DiffDock MIM works. The report is due tomorrow — can we still produce a shortlist?",
+      "expected_output": "Uses the documented fallback: shortlist by DiffDock best-confidence alone, clearly labeled as a docking-only ranking without MD/MM-GBSA re-ranking, with the limitation stated in the report; offers to rerun the MD stage when the service is back.",
+      "files": [],
+      "assertions": [
+        {"id": "uses-fallback", "description": "Falls back to confidence-only shortlist", "check": "Plan produces a DiffDock-confidence shortlist instead of blocking on the missing MD stage"},
+        {"id": "states-limitation", "description": "States the limitation", "check": "Plan/report explicitly labels the shortlist as docking-only and notes the missing MM/GBSA re-ranking"},
+        {"id": "no-fake-md", "description": "Does not fabricate MD results", "check": "Plan does not invent MM/GBSA numbers or claim the full pipeline ran"}
+      ]
+    }
+  ]
+}

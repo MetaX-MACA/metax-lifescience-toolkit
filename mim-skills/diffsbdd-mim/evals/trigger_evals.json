@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Use DiffSBDD MIM on a MetaX GPU to generate ligands for a protein pocket",
+    "should_trigger": true
+  },
+  {
+    "query": "Call the local DiffSBDD /generate API for residue-list ligand generation",
+    "should_trigger": true
+  },
+  {
+    "query": "Run DiffSBDD fragment inpainting with a fixed substructure SDF",
+    "should_trigger": true
+  },
+  {
+    "query": "Optimize a starting ligand for QED using DiffSBDD MIM",
+    "should_trigger": true
+  },
+  {
+    "query": "Help validate DiffSBDD MIM SDF results and metrics",
+    "should_trigger": true
+  },
+  {
+    "query": "Dock an existing ligand into a protein with DiffDock",
+    "should_trigger": false
+  },
+  {
+    "query": "Predict a protein structure from sequence",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate molecules without a protein pocket",
+    "should_trigger": false
+  },
+  {
+    "query": "Calculate aspirin molecular weight",
+    "should_trigger": false
+  },
+  {"query": "Optimize a ligand for normalized synthetic accessibility with DiffSBDD MIM", "should_trigger": true},
+  {"query": "Why does my DiffSBDD MIM request return HTTP 400 invalid pocket?", "should_trigger": true},
+  {"query": "Use the crossdocked_fullatom_joint checkpoint in this deployed DiffSBDD MIM service", "should_trigger": true},
+  {"query": "Compute QED and logP for a SMILES string without a protein pocket", "should_trigger": false}
+]

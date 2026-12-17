@@ -1,0 +1,23 @@
+[
+  {"query": "Generate drug-like molecules with the GenMol V2 MIM container on MetaX GPU", "should_trigger": true},
+  {"query": "I want to run de novo molecule generation using GenMol V2 MIM locally", "should_trigger": true},
+  {"query": "Use the GenMol V2 MIM container to complete a fragment into a full molecule", "should_trigger": true},
+  {"query": "Use GenMol V2 MIM on MetaX to design a linker connecting two fragments in one step", "should_trigger": true},
+  {"query": "How do I start the GenMol V2 MIM API with docker compose?", "should_trigger": true},
+  {"query": "What is the local endpoint for GenMol V2 MIM generate?", "should_trigger": true},
+  {"query": "How do I mount model_v2.ckpt and the tokenizer for GenMol V2 MIM?", "should_trigger": true},
+  {"query": "Generate a molecule from scratch using bracket SAFE notation and QED scoring", "should_trigger": true},
+  {"query": "Run GenMol V2 MIM on a MetaX GPU with docker compose", "should_trigger": true},
+  {"query": "Decorate this scaffold with GenMol V2 MIM and preserve the core", "should_trigger": true},
+  {"query": "Extend this molecular motif with masked SAFE regions using GenMol V2 MIM", "should_trigger": true},
+  {"query": "Generate unique analogs of this hit with GenMol V2 MIM and rank by LogP", "should_trigger": true},
+  {"query": "Predict protein structure with Boltz2 and save the mmCIF output file", "should_trigger": false},
+  {"query": "I want to visualize my protein structure in PyMOL — how do I load a CIF file?", "should_trigger": false},
+  {"query": "Design a protein sequence that folds into this backbone PDB structure", "should_trigger": false},
+  {"query": "Run BLAST to find homologs for this protein sequence", "should_trigger": false},
+  {"query": "Dock a ligand to a protein receptor and find the best binding pose", "should_trigger": false},
+  {"query": "Perform multiple sequence alignment for these 10 protein sequences", "should_trigger": false},
+  {"query": "I want to calculate the molecular weight of aspirin in Python", "should_trigger": false},
+  {"query": "Use RDKit to canonicalize this list of SMILES without generating molecules", "should_trigger": false},
+  {"query": "Run molecular dynamics for this ligand in water", "should_trigger": false}
+]

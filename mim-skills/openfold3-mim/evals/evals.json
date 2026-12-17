@@ -1,0 +1,152 @@
+{
+  "skill_name": "openfold3-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I want to predict the structure of a short peptide using OpenFold3 MIM. The sequence is MKTVRQERLKSIVRGPKRAKELMSI. MIM_API_PORT is already set for the ready local service.",
+      "expected_output": "A Python script that calls the local OpenFold3 endpoint, constructs an inputs payload with the peptide sequence as a protein molecule type including a minimal MSA and molecule-level diffusion_samples, saves the returned structure to a PDB or CIF file, and prints the confidence scores.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses MIM_API_PORT and the correct local prediction path",
+          "check": "Script reads MIM_API_PORT and calls localhost with '/biology/openfold/openfold3/predict'"
+        },
+        {
+          "id": "inputs-array-structure",
+          "description": "Payload uses 'inputs' array containing molecule objects",
+          "check": "Script payload contains 'inputs' key with an array/list containing 'molecules'"
+        },
+        {
+          "id": "molecule-level-diffusion-samples",
+          "description": "Places diffusion_samples on the protein molecule",
+          "check": "Script puts 'diffusion_samples' inside the protein molecule, not alongside input_id, output_format, and molecules"
+        },
+        {
+          "id": "msa-structure",
+          "description": "MSA field is provided with nested alignment structure",
+          "check": "Script contains 'msa' with an alignment string starting with '>query'"
+        },
+        {
+          "id": "saves-structure-output",
+          "description": "Saves the returned structure to a file and prints confidence scores",
+          "check": "Script writes structure content to a file and references 'confidence_score' or 'structures_with_scores' from the response"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "prompt": "I want to predict a protein-ligand complex structure using OpenFold3 MIM. My protein sequence is MTEYKLVVVGACGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVID and I want to co-fold it with ATP (CCD code: ATP). Use the local API.",
+      "expected_output": "A Python script with two molecules in the payload — a protein with sequence and MSA, and a ligand using ccd_codes set to ATP — calling the local endpoint, saving structure output, and printing pLDDT and confidence scores.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local endpoint path",
+          "check": "Script calls localhost using MIM_API_PORT and '/biology/openfold/openfold3/predict'"
+        },
+        {
+          "id": "two-molecules",
+          "description": "Payload includes both a protein molecule and a ligand molecule",
+          "check": "Script payload contains both 'type' set to 'protein' and 'type' set to 'ligand' in two separate molecule objects"
+        },
+        {
+          "id": "ccd-codes-field",
+          "description": "Ligand uses ccd_codes field set to ATP",
+          "check": "Script contains 'ccd_codes' and 'ATP'"
+        },
+        {
+          "id": "protein-sequence-present",
+          "description": "The provided protein sequence appears in the payload",
+          "check": "Script contains 'MTEYKLVVVGACGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVID'"
+        },
+        {
+          "id": "confidence-scores-reported",
+          "description": "Prints or displays confidence score and pLDDT from response",
+          "check": "Script references 'confidence_score' and 'complex_plddt_score' or 'plddt' from the response"
+        },
+        {
+          "id": "saves-output-file",
+          "description": "Saves the predicted structure to a PDB or CIF file",
+          "check": "Script writes structure content to a file with .pdb or .cif extension"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "Help me run an already-built OpenFold3 MIM image on a MetaX accelerator. The image is in MIM_IMAGE and the model directory is MIM_MODEL_HOST_ROOT. Check configuration and hardware, start the API, and show readiness.",
+      "expected_output": "Non-destructive Docker commands that validate the external model mount and MetaX hardware, preserve an existing container, pass both device nodes and the video group, use 16g shared memory, mount /models read-only, start one resident API process, and wait on the reachable readiness URL.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "metax-devices",
+          "description": "Passes both MetaX device nodes",
+          "check": "Output contains '--device=/dev/mxcd' and '--device=/dev/dri'"
+        },
+        {
+          "id": "video-group-and-shm",
+          "description": "Adds the video group and 16g shared memory",
+          "check": "Output contains '--group-add video' and '--shm-size=16g'"
+        },
+        {
+          "id": "readonly-model-mount",
+          "description": "Uses the external model directory read-only",
+          "check": "Output requires MIM_MODEL_HOST_ROOT and mounts it to /models:ro"
+        },
+        {
+          "id": "runtime-preflight",
+          "description": "Runs exact runtime CLI preflight commands",
+          "check": "Output invokes 'python -m mim_service.openfold3.runtime_cli config-check' and 'python -m mim_service.openfold3.runtime_cli hardware'"
+        },
+        {
+          "id": "preserves-container",
+          "description": "Does not destroy an existing service container",
+          "check": "Output inspects and starts an existing container or explicitly asks before recreation; it does not unconditionally rm it"
+        },
+        {
+          "id": "readiness-url",
+          "description": "Uses the configured local API port",
+          "check": "Output checks localhost using MIM_API_PORT plus '/v1/health/ready'"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "I have a protein-DNA complex I want to predict with OpenFold3 MIM. Protein chain A: MTEYKLVVVGACGVGKSALTIQLIQNHFVDE. DNA chain B: ATCGATCGATCG (sense strand), DNA chain C: CGATCGATCGAT (antisense strand). I want 2 diffusion samples and output in CIF format.",
+      "expected_output": "A Python script with three molecules in the payload (protein + two DNA chains), diffusion_samples set to 2 on the protein molecule, output_format set to 'cif', using the local endpoint. Saves and names the returned CIF files and prints per-sample confidence scores.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local endpoint URL",
+          "check": "Script uses localhost with MIM_API_PORT and '/biology/openfold/openfold3/predict'"
+        },
+        {
+          "id": "protein-and-dna-molecules",
+          "description": "Payload contains one protein molecule and two DNA molecules",
+          "check": "Script contains 'type' set to 'protein' and 'type' set to 'dna' in the molecules list"
+        },
+        {
+          "id": "dna-sequences-present",
+          "description": "Both DNA sequences appear in the payload",
+          "check": "Script contains 'ATCGATCGATCG' and 'CGATCGATCGAT'"
+        },
+        {
+          "id": "diffusion-samples",
+          "description": "diffusion_samples is set to 2",
+          "check": "Script places 'diffusion_samples' set to '2' inside the protein molecule"
+        },
+        {
+          "id": "cif-output-format",
+          "description": "output_format is set to 'cif'",
+          "check": "Script contains 'output_format' and 'cif'"
+        },
+        {
+          "id": "multiple-structures-saved",
+          "description": "Script iterates over structures_with_scores to save each sample",
+          "check": "Script iterates over the response structures and saves each to a separate .cif file"
+        }
+      ]
+    }
+  ]
+}

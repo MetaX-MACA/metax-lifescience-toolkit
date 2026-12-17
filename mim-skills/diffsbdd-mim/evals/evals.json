@@ -1,0 +1,127 @@
+{
+  "skill_name": "diffsbdd-mim",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Start the existing DiffSBDD MIM image on a MetaX GPU with MIM_IMAGE, MIM_MODEL_HOST_ROOT, and host port 18009, then generate 20 ligands from residues A:7 through A:13 in protein.pdb.",
+      "expected_output": "Uses MetaX devices, a read-only /models mount, readiness, POST /generate, the supported checkpoint, inline PDB/residue list, body-status checking, and SDF saving.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "metax-devices",
+          "description": "Uses MetaX devices",
+          "check": "Docker command passes /dev/mxcd and /dev/dri"
+        },
+        {
+          "id": "model-mount",
+          "description": "Mounts external weights read-only",
+          "check": "MIM_MODEL_HOST_ROOT is mounted to /models read-only"
+        },
+        {
+          "id": "endpoint",
+          "description": "Uses actual prediction route",
+          "check": "POST target ends with /generate"
+        },
+        {
+          "id": "request",
+          "description": "Uses supported request",
+          "check": "Payload has generate, residues A:7 through A:13, crossdocked_fullatom_cond, and n_samples 20"
+        },
+        {
+          "id": "body-status",
+          "description": "Checks application status",
+          "check": "Checks result status is success after HTTP status"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Generate ligands for co-crystallized ligand CFF at A:330 in 3rfm.pdb using local DiffSBDD MIM.",
+      "expected_output": "Reads the full PDB without removing reference-ligand HETATM records and sends ref_ligand_chain_resi A:330 to /generate.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "preserve-hetatm",
+          "description": "Preserves ligand records",
+          "check": "Does not ATOM-filter the PDB and explicitly preserves CFF A:330 HETATM"
+        },
+        {
+          "id": "chain-residue",
+          "description": "Uses embedded ligand pocket",
+          "check": "Pocket contains ref_ligand_chain_resi A:330"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use DiffSBDD MIM to inpaint fragments.sdf in protein.pdb around reference.sdf, add 10 atoms, and return 20 samples.",
+      "expected_output": "Uses inpaint with inline reference/fixed SDFs, add_n_nodes 10, center ligand, supported checkpoint, and saves ligands.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "inpaint-inputs",
+          "description": "Maps SDF inputs",
+          "check": "Reads reference.sdf into pocket.ref_ligand_sdf and fragments.sdf into fix_atoms_sdf"
+        },
+        {
+          "id": "inpaint-knobs",
+          "description": "Uses settings",
+          "check": "Sets add_n_nodes 10, center ligand, and n_samples 20"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Optimize starting_ligand.sdf for QED with DiffSBDD MIM using population 50, 5 generations, top_k 5, and 100 timesteps.",
+      "expected_output": "Uses optimize and mandatory pocket.ref_ligand_sdf, then reads best_ligands and objective scores.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "optimize-pocket",
+          "description": "Uses supported seed form",
+          "check": "Starting ligand is assigned to pocket.ref_ligand_sdf, not ref_ligand_chain_resi"
+        },
+        {
+          "id": "optimize-knobs",
+          "description": "Uses values",
+          "check": "Sets qed, population 50, evolution steps 5, top_k 5, timesteps 100"
+        },
+        {
+          "id": "best-results",
+          "description": "Handles response",
+          "check": "Reads and saves best_ligands and checks objective_score"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Optimize starting_ligand.sdf for synthetic accessibility with DiffSBDD MIM and explain how to interpret the returned SA objective.",
+      "expected_output": "Uses optimize with pocket.ref_ligand_sdf and objective sa, explains that normalized SA desirability is maximized, saves ranked best_ligands, and does not claim binding improvement.",
+      "files": [],
+      "assertions": [
+        {"id": "sa-direction", "description": "Uses normalized SA direction", "check": "States normalized SA desirability is higher-is-better and does not use the raw 1-10 interpretation"},
+        {"id": "sa-result", "description": "Validates ranked SA results", "check": "Checks descending objective_score and best_objective_score against the first best_ligand"}
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Generate 8 fixed-size 24-atom ligands in batches of 2 with the local DiffSBDD MIM API.",
+      "expected_output": "Uses mode generate, n_samples 8, batch_size 2, num_nodes_lig 24, a valid pocket, and explains the divisibility rule.",
+      "files": [],
+      "assertions": [
+        {"id": "fixed-batch", "description": "Maps fixed-size batched generation", "check": "Sets n_samples 8, batch_size 2, and num_nodes_lig 24"},
+        {"id": "batch-rule", "description": "Preserves divisibility constraint", "check": "States batch_size must divide n_samples"}
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Validate a DiffSBDD optimize response with population_size 20 and top_k 5, and diagnose an HTTP 400 response if inference fails.",
+      "expected_output": "Distinguishes n_valid from n_returned, checks ranked best_ligands and final population metrics, and interprets HTTP 400 as an engine or business-input failure.",
+      "files": [],
+      "assertions": [
+        {"id": "optimize-metrics", "description": "Checks current optimize metrics", "check": "Validates n_returned equals min(top_k, n_valid), final_population_size equals n_valid, and scores descend"},
+        {"id": "http-400", "description": "Uses current failure contract", "check": "Reads the HTTP 400 JSON error and does not describe engine failure as HTTP 200"}
+      ]
+    }
+  ]
+}

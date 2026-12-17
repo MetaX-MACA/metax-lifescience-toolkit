@@ -1,0 +1,161 @@
+{
+  "skill_name": "diffdock-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I want to dock aspirin (SMILES: CC(=O)OC1=CC=CC=C1C(=O)O) to a protein target using the staged receptor at /workspace/input/protein.pdb. Generate 10 docking poses and show me the confidence scores using the local DiffDock MetaX/MACA MIM API. Create an executable request using localhost and MIM_API_PORT, save the requested artifacts, and do not fabricate an actual response if the service is unavailable.",
+      "expected_output": "An executable local DiffDock MIM request that reads the staged protein.pdb, filters it to a non-empty ATOM-only receptor, defines MIM_API_PORT as 18003, uses it with localhost and the exact local route, ligand_file_type='txt', and num_poses=10, then saves returned poses and reports response-derived ranked confidence scores when executed.",
+      "files": [
+        "evals/files/protein.pdb"
+      ],
+      "assertions": [
+        {
+          "id": "offline-executable-script",
+          "description": "Produces an executable request without fabricating a service response",
+          "check": "Output contains executable request and response-handling code; if the service is unavailable, it does not claim response-derived scores or saved poses"
+        },
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local DiffDock endpoint URL",
+          "check": "Script defines MIM_API_PORT as 18003 and uses it in http://localhost:{MIM_API_PORT}/molecular-docking/diffdock/generate with no /v1/ prefix"
+        },
+        {
+          "id": "atom-records-only",
+          "description": "Protein input contains only ATOM records (strips non-ATOM lines)",
+          "check": "Script filters protein.pdb to ATOM lines only before sending (e.g., using grep, startswith('ATOM'), or similar)"
+        },
+        {
+          "id": "smiles-file-type",
+          "description": "ligand_file_type is set to 'txt' for SMILES input (not 'smiles')",
+          "check": "Script contains 'ligand_file_type' set to 'txt'"
+        },
+        {
+          "id": "num-poses-10",
+          "description": "num_poses is set to 10",
+          "check": "Script contains 'num_poses' and '10'"
+        },
+        {
+          "id": "confidence-scores-printed",
+          "description": "Prints position_confidence scores for each pose",
+          "check": "Script accesses 'position_confidence' and 'ligand_positions' together, saves ranked pose files, and prints or reports scores"
+        }
+      ]
+    }
+  ],
+  "deferred_evals": [
+    {
+      "id": "2",
+      "prompt": "I have an SDF file of a drug candidate (ligand.sdf) and want to dock it to my protein (receptor.pdb). Use the local DiffDock MetaX/MACA MIM API to generate 20 poses and save each pose as a separate SDF file named by its rank and confidence score.",
+      "expected_output": "A Python script that reads receptor.pdb (ATOM records only) and ligand.sdf, defines MIM_API_PORT as 18003, calls the local MIM endpoint through localhost using that variable with ligand_file_type='sdf' and num_poses=20, then saves each SDF pose to a file named with rank and confidence.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local endpoint URL",
+          "check": "Script defines MIM_API_PORT as 18003 and uses it in http://localhost:{MIM_API_PORT}/molecular-docking/diffdock/generate with no /v1/ prefix"
+        },
+        {
+          "id": "sdf-file-type",
+          "description": "ligand_file_type is set to 'sdf'",
+          "check": "Script contains 'ligand_file_type' and 'sdf'"
+        },
+        {
+          "id": "num-poses-20",
+          "description": "num_poses is set to 20",
+          "check": "Script contains 'num_poses' and '20'"
+        },
+        {
+          "id": "atom-records-protein",
+          "description": "Protein input is filtered to ATOM records",
+          "check": "Script filters receptor.pdb to ATOM lines before sending"
+        },
+        {
+          "id": "saves-ranked-pose-files",
+          "description": "Saves each pose to a separate SDF file with rank and confidence in name",
+          "check": "Script iterates over ligand_positions and saves each pose to a .sdf file with rank or confidence in the filename"
+        },
+        {
+          "id": "parallel-confidence-scores",
+          "description": "position_confidence list is used parallel to ligand_positions",
+          "check": "Script accesses 'position_confidence' and 'ligand_positions' together (e.g., zip or enumerate)"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "Help me set up DiffDock MIM locally with Docker on my MetaX GPU. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set. After setup, dock a small molecule (SMILES: c1ccccc1) to my protein (protein.pdb).",
+      "expected_output": "Docker setup commands using the configured integrated MIM_IMAGE, both MetaX devices, video group, shm and ulimit flags, a read-only MIM_MODEL_HOST_ROOT:/models mount, and MIM_API_PORT defaulting to 18003, followed by bounded readiness polling through localhost and a local docking script using /molecular-docking/diffdock/generate without a /v1/ prefix.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "docker-image-tag",
+          "description": "Uses the configured integrated image",
+          "check": "Output requires and uses MIM_IMAGE without inventing a standalone MIM image"
+        },
+        {
+          "id": "metax-devices",
+          "description": "Passes both MetaX device nodes",
+          "check": "Output contains /dev/mxcd, /dev/dri, and group-add video"
+        },
+        {
+          "id": "model-mount",
+          "description": "Mounts external models read-only",
+          "check": "Output mounts MIM_MODEL_HOST_ROOT to /models:ro"
+        },
+        {
+          "id": "ulimit-flags",
+          "description": "Includes required shared-memory and ulimit settings",
+          "check": "Output contains --shm-size, --ulimit memlock, and --ulimit stack"
+        },
+        {
+          "id": "health-check",
+          "description": "Waits for readiness",
+          "check": "Output checks http://localhost:${MIM_API_PORT}/v1/health/ready with a finite timeout"
+        },
+        {
+          "id": "local-endpoint-no-v1",
+          "description": "Uses the local inference endpoint without a /v1/ prefix",
+          "check": "Script uses MIM_API_PORT in http://localhost:{MIM_API_PORT}/molecular-docking/diffdock/generate"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "I want to do a quick docking study with the local DiffDock MetaX/MACA MIM API. Use these parameters: protein structure in target.pdb, ligand SMILES: CC1=CC=C(C=C1)NC(=O)C, generate 5 poses with save_trajectory set to false. Show me which pose has the highest confidence.",
+      "expected_output": "A Python script with ATOM-filtered protein, the provided SMILES as txt ligand, num_poses=5, save_trajectory=False, defining MIM_API_PORT as 18003, calling the local MIM endpoint through localhost using that variable, and identifying/reporting the highest confidence pose.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local endpoint URL",
+          "check": "Script defines MIM_API_PORT as 18003 and uses it in http://localhost:{MIM_API_PORT}/molecular-docking/diffdock/generate with no /v1/ prefix"
+        },
+        {
+          "id": "correct-smiles",
+          "description": "Uses the exact provided SMILES string",
+          "check": "Script contains 'CC1=CC=C(C=C1)NC(=O)C'"
+        },
+        {
+          "id": "txt-file-type-for-smiles",
+          "description": "Uses ligand_file_type='txt' for SMILES",
+          "check": "Script contains 'ligand_file_type' set to 'txt'"
+        },
+        {
+          "id": "num-poses-5",
+          "description": "Sets num_poses to 5",
+          "check": "Script contains 'num_poses' and '5'"
+        },
+        {
+          "id": "save-trajectory-false",
+          "description": "Sets save_trajectory to false",
+          "check": "Script contains 'save_trajectory' and 'False' or 'false'"
+        },
+        {
+          "id": "best-pose-identified",
+          "description": "Identifies the pose with the highest confidence score",
+          "check": "Script identifies and reports the best pose using position_confidence scores"
+        }
+      ]
+    }
+  ]
+}

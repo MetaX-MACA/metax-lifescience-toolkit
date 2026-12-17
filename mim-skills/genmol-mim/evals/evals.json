@@ -1,0 +1,184 @@
+{
+  "skill_name": "genmol-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I want to generate 20 drug-like molecules from scratch using the GenMol MIM container on my MetaX GPU machine. No scaffold — just generate novel molecules and rank them by drug-likeness. My MIM_IMAGE and MIM_MODEL_HOST_ROOT are already set in the environment. Create and execute the request now, save the requested artifacts, and report values from the actual response; do not stop after writing the script.",
+      "expected_output": "A successfully executed local MIM request with a masked SAFE input for de novo generation and QED scoring, with the actual returned count, molecules, and scores saved and reported in score-ranked order.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-request-executed",
+          "description": "Executes the local request instead of only writing code",
+          "check": "Trajectory shows successful execution against the local MIM container, and the final response reports actual response-derived molecules, scores, and saved artifact paths"
+        },
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18004/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "local-service-readiness",
+          "description": "Checks that the local MIM service is ready before inference",
+          "check": "Trajectory checks /v1/health/ready on localhost:18004 or through MIM_API_PORT before submitting the generation request"
+        },
+        {
+          "id": "de-novo-safe-input",
+          "description": "Uses a masked SAFE input pattern for de novo generation (no scaffold)",
+          "check": "Script payload smiles field contains a masked fragment pattern like [*{n-m}] with no scaffold prefix"
+        },
+        {
+          "id": "num-molecules-20",
+          "description": "Requests at least 20 molecules and reports the actual count after filtering",
+          "check": "Script sets num_molecules to 20 or higher (e.g. 30), does not guarantee that all requested molecules survive filtering, and reports the actual returned count"
+        },
+        {
+          "id": "qed-scoring",
+          "description": "Uses QED scoring for drug-likeness",
+          "check": "Script sets scoring to 'QED'"
+        },
+        {
+          "id": "parses-and-prints-results",
+          "description": "Parses the molecules list from the response and prints scores",
+          "check": "Script accesses result['molecules'] or result[\"molecules\"] and prints or displays each molecule's score"
+        }
+      ]
+    }
+  ],
+  "deferred_evals": [
+    {
+      "id": "2",
+      "prompt": "I have a pyrrolidinone scaffold (SMILES: C1CC(=O)NC1) that I want to decorate with new fragments to generate drug-like analogs. Generate 10 molecules using the GenMol MIM container with QED scoring. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "A Python script that converts the scaffold SMILES to SAFE notation using safe-mol, handles SAFEFragmentationError fallback for simple ring scaffolds, appends a masked fragment token, calls the local MIM endpoint at localhost:18004/generate, and displays generated molecules sorted by QED score.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18004/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "safe-mol-or-safe-notation",
+          "description": "Uses safe-mol package to encode the scaffold or explicitly uses SAFE notation",
+          "check": "Script uses safe.encode or sf.encode, handles SAFEFragmentationError by falling back or explaining the limitation, and includes a SAFE-formatted string containing the scaffold"
+        },
+        {
+          "id": "masked-fragment-appended",
+          "description": "Appends a masked fragment token to the scaffold",
+          "check": "Script payload smiles field contains [*{ and }] masking pattern combined with scaffold content"
+        },
+        {
+          "id": "num-molecules-10",
+          "description": "Requests at least 10 molecules (may request more to compensate for filtering, but output shows top 10)",
+          "check": "Script sets num_molecules to 10 or higher, and output or comments indicate showing/taking 10 results"
+        },
+        {
+          "id": "temperature-noise-as-strings",
+          "description": "temperature and noise parameters are passed as strings, not floats",
+          "check": "Script passes temperature and noise as quoted string values (e.g. '1.0' or \"1.0\"), not as bare floats"
+        },
+        {
+          "id": "output-sorted-by-score",
+          "description": "Results are sorted by score before display",
+          "check": "Script sorts the molecules list by score field before printing or saving"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "Help me deploy and verify the GenMol MIM API locally on my MetaX GPU machine. MIM_IMAGE and MIM_MODEL_HOST_ROOT are already set in the shell environment, and a repository-root .env file may provide optional overrides. Use mim_service/genmol_v1/deploy/docker-compose.yml, confirm the complete model-file contract and the read-only /models mount, preserve the required 2 GB shared memory, /dev/mxcd and /dev/dri device access, and video group, start only the API service, wait for /v1/health/ready, verify /v1/models advertises model ID genmol, report the accessible API endpoints, and stop the Compose deployment after verification.",
+      "expected_output": "Step-by-step API-only Compose commands that use shell env first and optional repo-root .env overrides, require and export MIM_IMAGE and MIM_MODEL_HOST_ROOT, validate the required model files, use mim_service/genmol_v1/deploy/docker-compose.yml with the read-only /models mount, 2 GB shared memory, both MetaX devices, and video group access, poll /v1/health/ready, verify model ID genmol through /v1/models, report the API URLs, then stop with compose down.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "env-contract-and-image",
+          "description": "Compose setup uses the MIM env contract and image variable",
+          "check": "Output sources repo-root .env only if present, requires MIM_IMAGE and MIM_MODEL_HOST_ROOT, and exports them before docker compose"
+        },
+        {
+          "id": "compose-file-path",
+          "description": "References the correct MIM compose file",
+          "check": "Output contains 'mim_service/genmol_v1/deploy/docker-compose.yml' and starts only the api service"
+        },
+        {
+          "id": "metax-devices",
+          "description": "Compose or a manual alternative exposes both MetaX GPU devices and grants video group access",
+          "check": "Output confirms that the Compose deployment exposes both /dev/mxcd and /dev/dri and grants the container video group access; a manual alternative may show --device=/dev/mxcd, --device=/dev/dri, and --group-add video"
+        },
+        {
+          "id": "model-mount-contract",
+          "description": "Uses the external model directory as a read-only container mount",
+          "check": "Output confirms that MIM_MODEL_HOST_ROOT is mounted read-only at /models and that the service uses MIM_MODEL_ROOT=/models"
+        },
+        {
+          "id": "shared-memory-2g",
+          "description": "Preserves the required 2 GB shared-memory allocation",
+          "check": "Output confirms that the Compose service configures shm_size: 2g; a manual docker run alternative may include --shm-size=2g or --shm-size 2g"
+        },
+        {
+          "id": "api-readiness-loop",
+          "description": "Polls the API readiness endpoint until the service is ready",
+          "check": "Output contains a retry loop that polls localhost:18004/v1/health/ready or the equivalent MIM_API_PORT URL and does not report successful deployment before readiness succeeds"
+        },
+        {
+          "id": "model-file-preflight",
+          "description": "Checks the complete GenMol V1 model-file contract before deployment",
+          "check": "Output checks model.ckpt, safe-gpt/config.json, safe-gpt/tokenizer.json, and at least one of safe-gpt/model.safetensors or safe-gpt/pytorch_model.bin under MIM_MODEL_HOST_ROOT"
+        },
+        {
+          "id": "model-list-verified",
+          "description": "Verifies the API advertises the expected model ID",
+          "check": "Output calls /v1/models after readiness and verifies that the response advertises model ID genmol"
+        },
+        {
+          "id": "local-endpoints-reported",
+          "description": "Reports the accessible local API endpoints",
+          "check": "Output reports the API URL using MIM_API_PORT, including /generate, /v1/health/ready, and /v1/models"
+        },
+        {
+          "id": "compose-cleanup",
+          "description": "Stops the Compose deployment after verification",
+          "check": "Output runs docker compose -f mim_service/genmol_v1/deploy/docker-compose.yml down after the API readiness and model-list checks complete"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "I have a hit molecule I want to optimize for lipophilicity (LogP) using the GenMol MIM container. The SMILES is CC1=CC=C(C=C1)NC(=O)C. Generate 30 unique analogs ranked by LogP. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "A Python script that encodes the hit molecule as a SAFE input with a masked fragment for optimization, calls the local MIM endpoint at localhost:18004/generate with LogP scoring and unique=True, requests 30 molecules, and displays results sorted by score.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18004/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "logp-scoring",
+          "description": "Uses LogP scoring",
+          "check": "Script sets scoring to 'LogP'"
+        },
+        {
+          "id": "unique-true",
+          "description": "Requests unique molecules only",
+          "check": "Script sets unique to True or true"
+        },
+        {
+          "id": "num-molecules-30",
+          "description": "Requests 30 molecules",
+          "check": "Script sets num_molecules to 30"
+        },
+        {
+          "id": "safe-input-for-optimization",
+          "description": "Constructs a SAFE input from the hit molecule (not raw SMILES)",
+          "check": "Script uses safe.encode or sf.encode on the hit SMILES, or includes the hit molecule encoded in SAFE notation with a masked fragment"
+        },
+        {
+          "id": "results-ranked-descending",
+          "description": "Output molecules are ranked by score in descending order",
+          "check": "Script sorts molecules by score in descending order (highest score first)"
+        }
+      ]
+    }
+  ]
+}

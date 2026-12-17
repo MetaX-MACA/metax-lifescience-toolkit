@@ -1,0 +1,21 @@
+[
+  {"query": "Rank these docked ligands by MM/GBSA binding free energy", "should_trigger": true},
+  {"query": "Here is a receptor PDB and docked SDF poses; rank the compounds with MM/GBSA", "should_trigger": true},
+  {"query": "Run MD of my protein-ligand complex on the MetaX GPU and compute MM-GBSA", "should_trigger": true},
+  {"query": "Rescore my HTVS hits with molecular dynamics and GBSA rescoring", "should_trigger": true},
+  {"query": "Estimate relative binding free energies from MD trajectories with MM/GBSA", "should_trigger": true},
+  {"query": "Set up an MM-GBSA campaign on our kinase hits using the OpenMM MIM", "should_trigger": true},
+  {"query": "Re-rank docking poses after MD refinement with end-point free energies", "should_trigger": true},
+  {"query": "Pool my MM/GBSA replicates and tell me which compounds to trust", "should_trigger": true},
+  {"query": "I need binding affinity ranking with GBn2 implicit solvent rescoring", "should_trigger": true},
+  {"query": "Compute the MM/GBSA dG for this solvated complex trajectory and compare it to the other analogs", "should_trigger": true},
+  {"query": "Which of these three inhibitors binds strongest? Run MD and MM-GBSA to find out", "should_trigger": true},
+  {"query": "Dock this molecule into my protein with DiffDock", "should_trigger": false},
+  {"query": "Design a protein binder with RFdiffusion and ProteinMPNN", "should_trigger": false},
+  {"query": "Run a 1000-step OpenMM smoke test on the MIM", "should_trigger": false},
+  {"query": "Predict binding affinity (pIC50) for this protein-ligand pair with Boltz2", "should_trigger": false},
+  {"query": "Generate drug-like molecules similar to ibuprofen", "should_trigger": false},
+  {"query": "Compute the absolute binding free energy with FEP", "should_trigger": false},
+  {"query": "Run MM/PBSA with AmberTools MMPBSA.py on my trajectory", "should_trigger": false},
+  {"query": "Analyze the RMSD and hydrogen bonds of this existing MD trajectory", "should_trigger": false}
+]

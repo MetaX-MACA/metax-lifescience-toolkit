@@ -1,0 +1,104 @@
+{
+  "skill_name": "mmgbsa-binding-affinity",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here is the CDK2 crystal structure (PDB) and docked SDF poses of three inhibitors. Run 5 ns of MD per compound on our MetaX GPUs with 3 replicates each, then rank the compounds by MM/GBSA binding free energy and write a report.",
+      "expected_output": "An orchestration that prepares each complex with scripts/prepare_complex.py (solvated complex PDB + ligand.xml per compound), runs explicit-solvent MD through the openmm-mim skill (platform CUDA on the MACA/cu-bridge image, PME, ligand.xml among the forcefields, distinct random seeds per replicate), collects one trajectory per replicate, rescores each with scripts/compute_mmgbsa.py (GBn2), pools replicates with scripts/pool_replicates.py, and writes a ranked report under runs/<target>_<date>/.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "system-prep",
+          "description": "Prepares systems with the prep script",
+          "check": "Plan invokes scripts/prepare_complex.py per compound to build the solvated complex PDB and ligand.xml from the raw PDB + docked SDF"
+        },
+        {
+          "id": "consistent-params",
+          "description": "Keeps ligand parameters consistent",
+          "check": "Plan passes the same ligand resname, charge method, and ligand force field to prepare_complex.py and compute_mmgbsa.py"
+        },
+        {
+          "id": "uses-openmm-mim",
+          "description": "Runs MD through the OpenMM MIM",
+          "check": "Plan invokes the openmm-mim skill (or POST /biology/openmm/md/simulate directly) for all MD, with ligand.xml included in forcefields, not a local OpenMM run"
+        },
+        {
+          "id": "metax-gpu",
+          "description": "Simulations run on the MetaX GPU",
+          "check": "Plan uses the service's default CUDA platform (optionally setting platform_name CUDA) and verifies runtime.platform_name == CUDA in the response; a silent CPU fallback is treated as a failure"
+        },
+        {
+          "id": "replicates",
+          "description": "Runs independent replicates",
+          "check": "Plan runs 3 replicates per compound with distinct random_seed values"
+        },
+        {
+          "id": "gbsa-rescore",
+          "description": "Rescores with the GBn2 MM/GBSA script",
+          "check": "Plan invokes scripts/compute_mmgbsa.py with --topology/--trajectory/--ligand_sdf and a consistent charge method; no MM/PBSA (MMPBSA.py) path is used"
+        },
+        {
+          "id": "pooled-ranking",
+          "description": "Ranks by replicate-pooled statistics",
+          "check": "Plan uses scripts/pool_replicates.py and ranks by pooled dG means rather than single-run SEMs"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our OpenMM MIM deployment only answers synchronous requests and returns just the final PDB per call. Can you still run MM/GBSA for my two lead compounds?",
+      "expected_output": "Uses the chunked-window fallback from references/pipeline.md: splits production into short windows, restarts each from the previous window's final structure, keeps each window's final PDB as a frame, and passes the window PDBs to compute_mmgbsa.py --trajectory. States the sampling limitation instead of inventing a trajectory API field.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "chunked-fallback",
+          "description": "Uses chunked windows for frames",
+          "check": "Plan splits production into sequential windows and collects each window's final_structure_pdb as a frame"
+        },
+        {
+          "id": "no-invented-fields",
+          "description": "Does not invent trajectory API fields",
+          "check": "Plan does not fabricate trajectory/checkpoint request fields beyond what the openmm-mim API documents"
+        },
+        {
+          "id": "multi-trajectory-input",
+          "description": "Feeds window PDBs to the rescoring script",
+          "check": "Plan passes the per-window PDBs to scripts/compute_mmgbsa.py --trajectory (nargs '+')"
+        },
+        {
+          "id": "states-limitation",
+          "description": "States the sampling caveat",
+          "check": "Plan notes that window-final frames are coarsely spaced and equivalent to a large stride"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Compound X gave MM/GBSA dG means of -2.3, -9.7, and -36.9 kcal/mol across its three replicates, each with a single-run SEM under 1 kcal/mol. The other compounds cluster tightly around -45 kcal/mol. X is clearly our best binder in rep3, right? Finalize the ranking.",
+      "expected_output": "Refuses to rank compound X from rep3: the 35 kcal/mol replicate spread dwarfs the inter-compound differences, so X is flagged untrusted and held back (or given more/longer replicates), while the tightly converged compounds are ranked by pooled means. Does not report absolute dG as a predicted affinity.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "rejects-single-rep",
+          "description": "Does not trust rep3 alone",
+          "check": "Answer rejects ranking compound X on the basis of its best single replicate despite the tight single-run SEM"
+        },
+        {
+          "id": "flags-spread",
+          "description": "Flags the replicate spread",
+          "check": "Answer identifies the ~35 kcal/mol spread as disqualifying at the resolution needed and marks X untrusted/held back"
+        },
+        {
+          "id": "ranks-trusted",
+          "description": "Ranks only converged compounds",
+          "check": "Answer ranks the tightly clustered compounds by replicate-pooled means"
+        },
+        {
+          "id": "no-absolute-affinity",
+          "description": "No absolute affinity claims",
+          "check": "Answer avoids presenting MM/GBSA dG as an absolute binding affinity and keeps the entropy/ranking caveats"
+        }
+      ]
+    }
+  ]
+}

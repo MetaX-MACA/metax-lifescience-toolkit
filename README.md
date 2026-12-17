@@ -39,6 +39,15 @@ npx skills add MetaX-MACA/metax-lifescience-toolkit --list
 |---------|-------------|--------|
 | **Protein Binder Design** | End-to-end de novo binder design workflow using MIM services. | [`protein-binder-design`](workflows/generative_protein_binder_design/protein-binder-design) |
 | **Boltz-2** | Biomolecular structure prediction + binding affinity (MIM). | [`boltz2-mim`](mim-skills/boltz2-mim) |
+| **BoltzGen** | Protein binder design (MIM). | [`boltzgen-mim`](mim-skills/boltzgen-mim) |
+| **DiffDock** | Protein–ligand docking and binding pose prediction (MIM). | [`diffdock-mim`](mim-skills/diffdock-mim) |
+| **DiffSBDD** | Structure-based 3D ligand generation (MIM). | [`diffsbdd-mim`](mim-skills/diffsbdd-mim) |
+| **GenMol** | Molecular generation and scaffold-based design (MIM). | [`genmol-mim`](mim-skills/genmol-mim) |
+| **GenMol V2** | Molecular generation, fragment completion, and linker design (MIM). | [`genmol2-mim`](mim-skills/genmol2-mim) |
+| **GROMACS** | Molecular dynamics and free-energy perturbation simulations (MIM). | [`gromacs-mim`](mim-skills/gromacs-mim) |
+| **OpenDDE** | All-atom biomolecular structure prediction (MIM). | [`opendde-mim`](mim-skills/opendde-mim) |
+| **OpenFold3** | Biomolecular structure prediction for proteins and complexes (MIM). | [`openfold3-mim`](mim-skills/openfold3-mim) |
+| **OpenMM** | GPU-accelerated molecular dynamics simulation (MIM). | [`openmm-mim`](mim-skills/openmm-mim) |
 | **ProteinMPNN** | Inverse folding / sequence design for a target backbone (MIM). | [`proteinmpnn-mim`](mim-skills/proteinmpnn-mim) |
 | **RFdiffusion** | De novo protein backbone and binder design (MIM). | [`rfdiffusion-mim`](mim-skills/rfdiffusion-mim) |
 

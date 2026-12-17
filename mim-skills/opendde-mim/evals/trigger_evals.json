@@ -1,0 +1,22 @@
+[
+  {"query": "Use OpenDDE MIM to predict a protein structure on our MetaX GPU", "should_trigger": true},
+  {"query": "Upload my precomputed paired and unpaired A3M files to OpenDDE MIM for this protein", "should_trigger": true},
+  {"query": "Run OpenDDE MIM locally with Docker and save the returned CIF", "should_trigger": true},
+  {"query": "How do I mount OpenDDE checkpoints into the MIM container?", "should_trigger": true},
+  {"query": "Co-fold a protein and CCD_ATP using OpenDDE MIM", "should_trigger": true},
+  {"query": "Predict a protein-DNA-RNA assembly with OpenDDE MIM", "should_trigger": true},
+  {"query": "Use the OpenDDE ABAG checkpoint alias for an antibody-antigen complex", "should_trigger": true},
+  {"query": "What readiness endpoint and local port does OpenDDE MIM use?", "should_trigger": true},
+  {"query": "Validate CIF and confidence outputs from an OpenDDE MIM response", "should_trigger": true},
+  {"query": "Add a supported covalent bond to an OpenDDE MIM request", "should_trigger": true},
+  {"query": "Dock this ligand into an existing receptor structure with DiffDock", "should_trigger": false},
+  {"query": "Design protein sequences for this backbone using ProteinMPNN", "should_trigger": false},
+  {"query": "Generate a new protein backbone with RFDiffusion", "should_trigger": false},
+  {"query": "Help me refactor the upstream OpenDDE Python package", "should_trigger": false},
+  {"query": "Explain the native opendde pred CLI without using MIM", "should_trigger": false},
+  {"query": "Download AlphaFold structures for these UniProt accessions", "should_trigger": false},
+  {"query": "Visualize the pLDDT values in this existing CIF file", "should_trigger": false},
+  {"query": "Generate an MSA for these sequences with MMseqs2", "should_trigger": false},
+  {"query": "Upload this precomputed MSA to Boltz2 MIM", "should_trigger": false},
+  {"query": "Run an HMM template search with upstream OpenDDE but do not use MIM", "should_trigger": false}
+]

@@ -1,0 +1,22 @@
+[
+  {"query": "Run de novo molecule generation with GenMol MIM locally and rank the results by QED", "should_trigger": true},
+  {"query": "Generate 20 drug-like molecules similar to aspirin using GenMol", "should_trigger": true},
+  {"query": "Use GenMol MIM to decorate this SMILES scaffold with new fragments", "should_trigger": true},
+  {"query": "Generate novel molecules from a fragment using the local GenMol MIM service", "should_trigger": true},
+  {"query": "Use GenMol to extend this molecular motif and rank 50 generated analogs by LogP", "should_trigger": true},
+  {"query": "Convert my SMILES to SAFE notation and generate analogs with GenMol", "should_trigger": true},
+  {"query": "Optimize a hit compound by generating unique structural variants with GenMol", "should_trigger": true},
+  {"query": "What is the local endpoint for GenMol MIM generate?", "should_trigger": true},
+  {"query": "How do I mount model weights for GenMol MIM?", "should_trigger": true},
+  {"query": "Generate a molecule from scratch using SAFE notation and QED scoring", "should_trigger": true},
+  {"query": "Run GenMol MIM on a MetaX GPU with docker compose", "should_trigger": true},
+  {"query": "Predict the 3D structure of a drug candidate bound to its protein target", "should_trigger": false},
+  {"query": "Dock a ligand to a protein receptor and return the best binding poses", "should_trigger": false},
+  {"query": "Calculate the molecular weight and LogP of aspirin using RDKit", "should_trigger": false},
+  {"query": "Find all molecules in ChEMBL with QED greater than 0.8", "should_trigger": false},
+  {"query": "I want to visualize my protein structure in PyMOL — how do I load a CIF file?", "should_trigger": false},
+  {"query": "Run BLAST to find homologs for this protein sequence", "should_trigger": false},
+  {"query": "Perform multiple sequence alignment for these 10 protein sequences", "should_trigger": false},
+  {"query": "Design a protein sequence that folds into this backbone PDB structure", "should_trigger": false},
+  {"query": "Predict a protein structure from a FASTA sequence using OpenFold", "should_trigger": false}
+]

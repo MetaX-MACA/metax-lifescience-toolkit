@@ -1,0 +1,218 @@
+{
+  "skill_name": "opendde-mim",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "OpenDDE MIM is running locally on its standard port. Predict this protein structure: MKTVRQERLKSIVRGPKRAKELMSI. Use seed 101, one sample, save the CIF, and print confidence metrics.",
+      "expected_output": "A Python client that posts one job to the local OpenDDE MIM prediction endpoint, represents the protein with the OpenDDE proteinChain entity, requests seed 101 and one sample, saves every returned CIF, and reports summary confidence.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-mim-endpoint",
+          "description": "Uses the canonical local OpenDDE MIM endpoint",
+          "check": "Script posts to http://localhost:18010/biology/aureka/opendde/predict directly or derives the same URL from MIM_API_PORT with default 18010"
+        },
+        {
+          "id": "single-job-contract",
+          "description": "Uses the MIM job/options envelope",
+          "check": "Payload contains one job object with name, modelSeeds set to 101, sequences, and options with sample_count set to 1"
+        },
+        {
+          "id": "protein-entity",
+          "description": "Uses the OpenDDE protein entity shape",
+          "check": "Payload contains proteinChain with the provided sequence, positive count, and a chain ID list"
+        },
+        {
+          "id": "saves-inline-result",
+          "description": "Saves returned inline artifacts",
+          "check": "Script iterates over predictions, writes structure text to .cif files, and prints or saves summary_confidence"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use the OpenDDE MIM service running locally on its standard port to co-fold protein MTEYKLVVVGACGVGKSALTIQLIQNHFVDEYDPTIEDSYRKQVVID with ATP, then save each ranked structure with its matching confidence data.",
+      "expected_output": "A local OpenDDE MIM API request with separate proteinChain and ligand entities, ATP encoded as CCD_ATP, no client filesystem paths, an omitted checkpoint that resolves to the abag default, omitted modelSeeds that generate one random seed in 1..65536, native-aligned defaults of five samples and full confidence enabled, and result handling that saves each ranked CIF plus summary and full confidence data.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-service-contract",
+          "description": "Uses the local service contract",
+          "check": "Request targets localhost on the standard host port 18010"
+        },
+        {
+          "id": "two-entity-job",
+          "description": "Represents protein and ATP as distinct entities",
+          "check": "Payload job contains separate proteinChain and ligand sequence items"
+        },
+        {
+          "id": "opendde-atp-syntax",
+          "description": "Uses OpenDDE's ligand representation",
+          "check": "Ligand value is CCD_ATP and the answer does not substitute ccd_codes or another model's ligand schema"
+        },
+        {
+          "id": "abag-default-routing",
+          "description": "Preserves the default checkpoint when none is requested",
+          "check": "Request omits options.checkpoint and the answer states that the effective checkpoint is the abag default"
+        },
+        {
+          "id": "native-aligned-inference-defaults",
+          "description": "Preserves native sampling, seed, and confidence defaults",
+          "check": "Request omits job.modelSeeds, options.sample_count, and options.return_full_confidence; the answer states that one random seed in 1..65536 is generated, sample_count defaults to 5, and full confidence is returned by default"
+        },
+        {
+          "id": "no-client-paths",
+          "description": "Keeps the HTTP request path-independent",
+          "check": "Payload contains no pairedMsaPath, unpairedMsaPath, templatesPath, FILE_ ligand, checkpoint path, or output directory"
+        },
+        {
+          "id": "ranked-artifacts",
+          "description": "Preserves every returned structure and confidence object",
+          "check": "Script names outputs with seed and rank, saves every CIF, summary_confidence, and the default full_confidence output"
+        },
+        {
+          "id": "confidence-guidance",
+          "description": "Reports OpenDDE confidence without overclaiming",
+          "check": "Answer states that summary plddt is 0-100, gpde is 0-32 angstrom, ptm and iptm are 0-1, and does not call them measured affinity"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Help me start OpenDDE MIM locally on a MetaX GPU. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set. Use the standard OpenDDE local port, wait for readiness, and show the prediction URL.",
+      "expected_output": "A local Docker command that requires MIM_IMAGE and MIM_MODEL_HOST_ROOT, maps host MIM_API_PORT default 18010 to fixed container port 8000, mounts models read-only, passes both MetaX devices and video group access, sets MIM_PORT and model-root variables, launches the resident OpenDDE runtime CLI service, and checks readiness before showing the prediction URL.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "external-model-layout",
+          "description": "Documents and mounts the external model assets",
+          "check": "Output references checkpoint/opendde_abag.pt as the required default checkpoint, treats checkpoint/opendde.pt as optional, references common/components.cif and common/components.cif.rdkit_mol.pkl, and mounts MIM_MODEL_HOST_ROOT to /models:ro"
+        },
+        {
+          "id": "metax-devices",
+          "description": "Exposes the required accelerator devices",
+          "check": "Docker command contains --device=/dev/mxcd, --device=/dev/dri, and --group-add video"
+        },
+        {
+          "id": "port-contract",
+          "description": "Separates host and container port variables",
+          "check": "Output defaults MIM_API_PORT to 18010, maps it to container port 8000, and sets MIM_PORT=8000 rather than passing MIM_API_PORT as the service listen port"
+        },
+        {
+          "id": "model-root-contract",
+          "description": "Uses the standard model-root variables",
+          "check": "Docker command sets MIM_MODEL_ROOT=/models and OPENDDE_ROOT_DIR=/models"
+        },
+        {
+          "id": "resident-service",
+          "description": "Starts the model-specific resident MIM service",
+          "check": "Command runs python -m mim_service.opendde.runtime_cli serve and does not run opendde pred"
+        },
+        {
+          "id": "health-and-prediction",
+          "description": "Uses only the readiness and prediction routes",
+          "check": "Output checks localhost with /v1/health/ready, uses /biology/aureka/opendde/predict for prediction, and does not introduce separate liveness, model-list, or metrics endpoints"
+        },
+        {
+          "id": "bounded-readiness-wait",
+          "description": "Does not wait forever for readiness",
+          "check": "Readiness polling has a 300-second stopping condition; on timeout it prints docker logs for opendde-mim and exits nonzero"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I have antibody heavy-chain, light-chain, and antigen sequences from an antibody design workflow. Use the local OpenDDE MIM service to co-fold them with one sample and seed 101. Choose the appropriate checkpoint and do not expose server checkpoint paths.",
+      "expected_output": "A local OpenDDE MIM request containing three proteinChain entities with distinct IDs, modelSeeds 101, options with sample_count 1 and no checkpoint field so the abag default is used, plus a readiness preflight and inline result handling without any checkpoint filesystem path or native CLI command. The answer explains that the omitted checkpoint resolves to ABAG and does not silently fall back to general.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "three-protein-entities",
+          "description": "Models antibody chains and antigen separately",
+          "check": "Payload contains three proteinChain sequence items with distinct chain IDs for heavy chain, light chain, and antigen"
+        },
+        {
+          "id": "abag-default",
+          "description": "Uses the antibody-specialized default checkpoint",
+          "check": "Payload options contains sample_count set to 1 and omits checkpoint, and the answer states that omission selects abag for antibody-antigen co-folding"
+        },
+        {
+          "id": "seed-contract",
+          "description": "Uses the requested reproducibility seed",
+          "check": "job.modelSeeds contains 101"
+        },
+        {
+          "id": "readiness-preflight",
+          "description": "Checks that the antibody checkpoint is deployable",
+          "check": "Answer checks /v1/health/ready, verifies details.engine.checkpoints.abag.available before prediction, and does not use a separate model-list endpoint"
+        },
+        {
+          "id": "no-checkpoint-path",
+          "description": "Does not leak or accept server filesystem paths",
+          "check": "Answer does not send /models/checkpoint/opendde_abag.pt, --load_checkpoint_path, or another checkpoint path in the request"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "For the first OpenDDE MIM API, can I request five model seeds, six samples per seed, 201 diffusion steps, or 11 recycling cycles? Show the error response contract for an out-of-range value.",
+      "expected_output": "An explanation that five model seeds are valid because the API has no seed-count limit, while every seed must be a unique integer from 0 through 4294967295. The API still allows at most five samples per seed, 200 diffusion steps, and 10 recycling cycles, rejects those option violations before inference with HTTP 422 and RESOURCE_LIMIT_EXCEEDED, and returns the fixed request_id/error/code/message/details schema.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "unbounded-seed-count",
+          "description": "Does not preserve the removed seed-count cap",
+          "check": "Answer says five seeds are accepted, modelSeeds has no array-length limit, supplied seeds are non-empty and unique with values 0 through 4294967295, and prediction count is seed count multiplied by sample_count"
+        },
+        {
+          "id": "resource-upper-bounds",
+          "description": "Preserves the inference-option bounds",
+          "check": "Answer gives sample_count 1-5, diffusion_steps 1-200, and recycling_cycles 1-10"
+        },
+        {
+          "id": "rejects-before-inference",
+          "description": "Does not clamp or start invalid work",
+          "check": "Answer says out-of-range values are rejected before enqueueing or inference and are not silently clamped or split"
+        },
+        {
+          "id": "fixed-error-schema",
+          "description": "Uses the implementable common error response",
+          "check": "Example uses HTTP 422 with top-level request_id and error containing RESOURCE_LIMIT_EXCEEDED, message, and an always-present details array whose entries contain exactly field and reason"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Use the local OpenDDE MIM service with protein sequence MTEYKLVVVGACGVGKSALTIQLIQNHFVDE, my precomputed non_pairing.a3m file, seed 101, and one sample. I only have API access, so upload the MSA file with the prediction request and save the result.",
+      "expected_output": "A Python client that sends multipart/form-data to the standard local OpenDDE MIM prediction endpoint with one application/json request part plus one text/plain A3M part. The proteinChain precomputedMsa object references the safe multipart part name through unpairedPart, never a client/server path. The answer explains query matching and limits, does not request online MSA/template processing, saves every CIF, and reports MSA provenance.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "multipart-msa-upload",
+          "description": "Uploads the JSON and A3M data in one API request",
+          "check": "Uses requests.post files= or an equivalent multipart client with exactly one application/json request part and one text/plain part for non_pairing.a3m"
+        },
+        {
+          "id": "part-name-references",
+          "description": "Uses API part references instead of filesystem paths",
+          "check": "proteinChain contains precomputedMsa with unpairedPart matching the uploaded part name, does not add pairedPart for this monomer, and contains no pairedMsaPath, unpairedMsaPath, templatesPath, or FILE_ value"
+        },
+        {
+          "id": "no-search-toggle",
+          "description": "Consumes only the supplied alignments",
+          "check": "Does not add use_msa, use_rna_msa, search-database, template, or external MSA-service options and states that uploaded content enables the native MSA features"
+        },
+        {
+          "id": "msa-validation-limits",
+          "description": "Describes the implementable upload checks",
+          "check": "States that each A3M first/query record must normalize to the entity sequence, each MSA is at most 64 MiB, unpaired depth is at most 16384 records, at most 16 MSA files are allowed, and the total multipart body is at most 269484032 bytes"
+        },
+        {
+          "id": "msa-result-provenance",
+          "description": "Preserves predictions and uploaded-input provenance",
+          "check": "Saves every returned CIF and reports or preserves precomputed_msa metadata including used, part name, byte count, SHA-256, and sequence count"
+        }
+      ]
+    }
+  ]
+}

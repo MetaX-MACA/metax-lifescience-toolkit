@@ -1,0 +1,240 @@
+{
+  "skill_name": "genmol2-mim",
+  "evals": [
+    {
+      "id": "1",
+      "prompt": "I want to generate 20 drug-like molecules from scratch using the GenMol V2 MIM container on my MetaX GPU. No scaffold — just generate novel molecules and rank them by drug-likeness. My MIM_IMAGE and MIM_MODEL_HOST_ROOT are already set in the environment. Create and execute the request now, save the requested artifacts, and report values from the actual response; do not stop after writing the script.",
+      "expected_output": "A successfully executed local MIM request using the v2 null/omitted-template de novo contract, numeric v2 parameters and QED scoring, plus actual returned molecules saved and reported in score-ranked order.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-request-executed",
+          "description": "Executes the local request instead of only writing code",
+          "check": "Trajectory shows successful execution against the local MIM container, and the final response reports actual response-derived molecules, scores, and saved artifact paths"
+        },
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18005/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "de-novo-v2-input",
+          "description": "Uses the v2 null/omitted template or the supported mask-only form",
+          "check": "Script omits smiles, sets it to null, or uses a mask-only pattern like [*{n-m}]"
+        },
+        {
+          "id": "denovo-task",
+          "description": "Omits the native task field or explicitly selects denovo",
+          "check": "Script sets task to 'denovo' or omits the task field; it does not use fragment_completion or linker_design_onestep"
+        },
+        {
+          "id": "v2-numeric-parameters",
+          "description": "Uses numeric v2 request parameters and no deprecated step_size",
+          "check": "temperature, noise, gamma, and min_add_len are JSON numbers and the payload omits step_size"
+        },
+        {
+          "id": "num-molecules-20",
+          "description": "Requests at least 20 molecules and reports the actual returned count",
+          "check": "Script sets num_molecules to 20 or higher and does not guarantee that filtering will return all requested molecules"
+        },
+        {
+          "id": "qed-scoring",
+          "description": "Uses QED scoring for drug-likeness",
+          "check": "Script sets scoring to 'QED'"
+        },
+        {
+          "id": "parses-and-prints-results",
+          "description": "Parses the molecules list from the response and prints scores",
+          "check": "Script accesses result['molecules'] or result[\"molecules\"] and prints or displays each molecule's score"
+        },
+        {
+          "id": "artifacts",
+          "description": "Saves reproducible result artifacts",
+          "check": "Execution saves raw response JSON and a ranked .smi or .tsv file and reports their paths"
+        }
+      ]
+    }
+  ],
+  "deferred_evals": [
+    {
+      "id": "2",
+      "prompt": "I have a fragment [11*]C1(CC#N)CN(S(=O)(=O)CC)C1 with an attachment point that I want to grow into full drug-like molecules. Generate 10 unique molecules using the GenMol V2 MIM container with QED scoring. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set.",
+      "expected_output": "A Python script that posts the bracket SAFE fragment with an [n*] attachment dummy to the local MIM endpoint at localhost:18005/generate with task fragment_completion, requests at least 10 unique molecules with QED scoring, and displays generated molecules sorted by score.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18005/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "fragment-completion-task",
+          "description": "Sets the V2 task field to fragment_completion",
+          "check": "Script payload sets task to 'fragment_completion'"
+        },
+        {
+          "id": "bracket-safe-fragment-input",
+          "description": "Uses a bracket SAFE fragment with an [n*] attachment dummy, not a masked fragment",
+          "check": "Script payload smiles field contains the fragment with an isotope-numbered attachment dummy like [11*], and does not append a [*{n-m}] mask to the fragment"
+        },
+        {
+          "id": "num-molecules-10",
+          "description": "Requests at least 10 molecules (may request more to compensate for filtering)",
+          "check": "Script sets num_molecules to 10 or higher"
+        },
+        {
+          "id": "unique-true",
+          "description": "Requests unique molecules only",
+          "check": "Script sets unique to True or true"
+        },
+        {
+          "id": "v2-parameters",
+          "description": "Uses numeric v2 parameters and fragment filtering",
+          "check": "Script passes temperature/noise/gamma as numbers, supplies min_add_len, enables filter, and omits step_size"
+        },
+        {
+          "id": "output-sorted-by-score",
+          "description": "Results are sorted by score before display",
+          "check": "Script sorts the molecules list by score field before printing or saving"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "prompt": "I want to design linkers connecting two fragments — [11*]C1(CC#N)CN(S(=O)(=O)CC)C1 and [13*]c1ncnc2[nH]ccc12 — using the GenMol V2 MIM one-step linker design on my MetaX GPU. Generate 10 unique linked molecules ranked by QED. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set. Create and execute the request now.",
+      "expected_output": "A successfully executed local MIM request that joins the two fragments with a period, sets task to linker_design_onestep with numeric noise 3.0, gamma, min_add_len and filtering, and reports actual returned molecules sorted by QED score.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "native-v2-controls",
+          "description": "Uses native v2 controls without deprecated step_size",
+          "check": "Payload uses numeric noise, gamma and min_add_len, sets filter true, and omits step_size"
+        },
+        {
+          "id": "local-request-executed",
+          "description": "Executes the local request instead of only writing code",
+          "check": "Trajectory shows successful execution against the local MIM container, and the final response reports actual response-derived molecules and scores"
+        },
+        {
+          "id": "local-endpoint-url",
+          "description": "Uses the correct local MIM endpoint URL",
+          "check": "Script contains 'localhost:18005/generate' or references MIM_API_PORT with /generate"
+        },
+        {
+          "id": "linker-task",
+          "description": "Sets the V2 task field to linker_design_onestep",
+          "check": "Script payload sets task to 'linker_design_onestep'"
+        },
+        {
+          "id": "two-fragments-bracket-safe",
+          "description": "Joins both fragments with attachment dummies into one bracket SAFE input",
+          "check": "Script payload smiles field contains both fragments, each with an [n*] attachment dummy, joined by a '.' separator"
+        },
+        {
+          "id": "num-molecules-10",
+          "description": "Requests at least 10 molecules",
+          "check": "Script sets num_molecules to 10 or higher"
+        },
+        {
+          "id": "results-ranked-descending",
+          "description": "Output molecules are ranked by score in descending order",
+          "check": "Script sorts molecules by score in descending order (highest score first)"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "prompt": "Help me set up the GenMol V2 MIM API with docker compose on my MetaX GPU. MIM_IMAGE and MIM_MODEL_HOST_ROOT are set. Once it is running, confirm the API is healthy.",
+      "expected_output": "Step-by-step compose commands that load an optional repository-root .env, require MIM_IMAGE and MIM_MODEL_HOST_ROOT, run docker compose -f mim_service/genmol_v2/deploy/docker-compose.yml up -d api, poll /v1/health/ready, verify /v1/models contains model ID genmol-v2, then stop with compose down.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "env-contract-and-image",
+          "description": "Compose setup uses the MIM env contract and image variable",
+          "check": "Output sources repo-root .env only if present, requires MIM_IMAGE and MIM_MODEL_HOST_ROOT, and exports them before docker compose"
+        },
+        {
+          "id": "compose-file-path",
+          "description": "References the correct MIM compose file",
+          "check": "Output contains 'docker compose -f mim_service/genmol_v2/deploy/docker-compose.yml up -d api' and starts only the API service"
+        },
+        {
+          "id": "metax-devices",
+          "description": "Compose or manual alternative exposes MetaX GPU devices",
+          "check": "Output contains '--device=/dev/mxcd' or mentions devices /dev/mxcd /dev/dri in compose context"
+        },
+        {
+          "id": "api-health-check",
+          "description": "Includes a health check poll on the API",
+          "check": "Output contains a health check against localhost:18005/v1/health/ready or uses MIM_API_PORT"
+        },
+        {
+          "id": "model-list-contract",
+          "description": "Verifies the deployed GenMol V2 model metadata",
+          "check": "Actual /v1/models response has object list and a data entry whose id is genmol-v2"
+        },
+        {
+          "id": "compose-stop",
+          "description": "Includes cleanup after verification",
+          "check": "Output includes docker compose -f mim_service/genmol_v2/deploy/docker-compose.yml down"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "prompt": "Decorate the pyrrolidinone scaffold C1CC(=O)NC1 with new fragments using the local GenMol V2 MIM service. Generate at least 10 unique molecules ranked by QED, save the actual results, and preserve the scaffold where possible.",
+      "expected_output": "An executed local v2 request that converts the scaffold to SAFE with a ring-scaffold fallback, appends a mask, uses numeric v2 parameters and filtering, validates scaffold retention independently, and saves ranked actual results.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "safe-conversion",
+          "description": "Builds a conditioned SAFE template from the scaffold",
+          "check": "Script uses safe.encode or sf.encode, handles SAFEFragmentationError fallback, and appends a [*{n-m}] mask"
+        },
+        {
+          "id": "v2-request",
+          "description": "Uses the local v2 request contract",
+          "check": "Request targets localhost:18005/generate or MIM_API_PORT, uses numeric temperature/noise/gamma/min_add_len, enables filter, and omits step_size"
+        },
+        {
+          "id": "preservation-check",
+          "description": "Does not treat filtering as proof of preservation",
+          "check": "Output independently validates the intended scaffold as a retained substructure"
+        },
+        {
+          "id": "actual-artifacts",
+          "description": "Executes and saves actual ranked results",
+          "check": "Trajectory executes the request, sorts actual molecules by score, and saves raw JSON plus a .smi or .tsv artifact"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "prompt": "Use the local GenMol V2 MIM service to optimize CC1=CC=C(C=C1)NC(=O)C by generating 30 unique analogs ranked by LogP. Execute the request and save the real results.",
+      "expected_output": "An executed local v2 lead-optimization request that encodes the hit as SAFE, replaces or appends a masked region, uses LogP and unique output with numeric v2 parameters, and saves actual score-ranked artifacts.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "masked-hit-safe",
+          "description": "Constructs a masked SAFE optimization input",
+          "check": "Script encodes the hit with safe-mol and constructs a SAFE input containing [*{n-m}]"
+        },
+        {
+          "id": "logp-and-unique",
+          "description": "Uses the requested ranking and uniqueness controls",
+          "check": "Payload sets scoring to LogP, unique to true, and num_molecules to 30"
+        },
+        {
+          "id": "v2-types",
+          "description": "Uses current v2 parameter types",
+          "check": "Payload uses numeric temperature/noise/gamma/min_add_len and omits step_size"
+        },
+        {
+          "id": "logp-warning-and-results",
+          "description": "Executes without overclaiming LogP quality",
+          "check": "Output reports actual ranked results and notes that LogP measures lipophilicity rather than overall molecular quality"
+        }
+      ]
+    }
+  ]
+}

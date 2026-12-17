@@ -1,0 +1,21 @@
+<Residues>
+  <Residue name="TPO">
+    <Bond from="-C" to="N" />
+    <Bond from="N" to="H" />
+    <Bond from="N" to="CA" />
+    <Bond from="CA" to="HA" />
+    <Bond from="CA" to="C" />
+    <Bond from="CA" to="CB" />
+    <Bond from="CB" to="HB" />
+    <Bond from="CB" to="OG1" />
+    <Bond from="CB" to="CG2" />
+    <Bond from="CG2" to="HG22" />
+    <Bond from="CG2" to="HG21" />
+    <Bond from="CG2" to="HG23" />
+    <Bond from="OG1" to="P" />
+    <Bond from="P" to="O2P" />
+    <Bond from="P" to="O1P" />
+    <Bond from="P" to="O3P" />
+    <Bond from="C" to="O" />
+  </Residue>
+</Residues>

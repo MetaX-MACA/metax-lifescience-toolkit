@@ -1,0 +1,17 @@
+[
+  {"query": "Run an OpenMM MIM API simulation for this PDB and return the final energy", "should_trigger": true},
+  {"query": "Use OpenMM MIM locally with Docker on MACA and check readiness", "should_trigger": true},
+  {"query": "I want to expose hpc_openmm as a standard MIM HTTP API", "should_trigger": true},
+  {"query": "Call /biology/openmm/md/simulate with this PDB content", "should_trigger": true},
+  {"query": "How do I set forcefields and integrator parameters for OpenMM MIM?", "should_trigger": true},
+  {"query": "My OpenMM MIM request failed during force-field template matching", "should_trigger": true},
+  {"query": "Start an OpenMM MIM container and run a small MD smoke test", "should_trigger": true},
+  {"query": "Use CUDA mixed precision through OpenMM MIM for a short MD run", "should_trigger": true},
+  {"query": "How should I validate a MIM service wrapping OpenMM?", "should_trigger": true},
+  {"query": "Run the Amber20 benchmark script from OpenMM examples", "should_trigger": false},
+  {"query": "Predict a protein-ligand complex structure with Boltz2", "should_trigger": false},
+  {"query": "Calculate the molecular weight of aspirin", "should_trigger": false},
+  {"query": "Visualize this PDB file in PyMOL", "should_trigger": false},
+  {"query": "Install OpenMM from conda-forge on my laptop", "should_trigger": false},
+  {"query": "Design a de novo protein binder with RFdiffusion", "should_trigger": false}
+]

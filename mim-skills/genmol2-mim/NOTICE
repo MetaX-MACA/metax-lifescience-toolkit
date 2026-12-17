@@ -1,0 +1,20 @@
+GenMol V2 MIM Skill
+
+This skill includes evaluation material adapted from the NVIDIA BioNeMo
+Agent Toolkit.
+
+Upstream material:
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Licensed under CC-BY-4.0.
+Source: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+
+MetaX modifications:
+Copyright (c) 2026 MetaX Integrated Circuits (Shanghai) Co., Ltd.
+This copyright notice applies only to MetaX's original contributions.
+Licensed under CC-BY-4.0 (skill text, references, and descriptive evaluations).
+License text: https://creativecommons.org/licenses/by/4.0/
+Source: https://github.com/MetaX-MACA/metax-lifescience-toolkit
+
+Modified by MetaX Integrated Circuits (Shanghai) Co., Ltd. in 2026 to
+adapt parts of evals/evals.json for the GenMol V2 MIM service contract and
+local deployment on MetaX hardware.

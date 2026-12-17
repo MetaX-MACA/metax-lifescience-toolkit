@@ -1,0 +1,22 @@
+[
+  {"query": "Upload this prepared GROMACS TPR through GROMACS MIM and download the EDR", "should_trigger": true},
+  {"query": "Start GROMACS MIM in Docker on a MetaX GPU using port 18011", "should_trigger": true},
+  {"query": "Submit a prepared membrane-system TPR to an existing GROMACS MIM API", "should_trigger": true},
+  {"query": "Call /biology/gromacs/md/simulate with my water.tpr", "should_trigger": true},
+  {"query": "Use the GROMACS MIM fep_gpu preset for this prepared lambda-window TPR", "should_trigger": true},
+  {"query": "Continue a GROMACS MIM simulation by uploading a TPR and checkpoint", "should_trigger": true},
+  {"query": "Why did my GROMACS MIM asynchronous job time out?", "should_trigger": true},
+  {"query": "How do I validate real MACA GPU execution in a GROMACS MIM container?", "should_trigger": true},
+  {"query": "How do I stream a large TPR into the GROMACS MIM multipart API?", "should_trigger": true},
+  {"query": "Poll my GROMACS MIM simulation and verify downloaded artifact hashes", "should_trigger": true},
+  {"query": "Install upstream GROMACS from source on my CPU laptop", "should_trigger": false},
+  {"query": "Write a native gmx grompp and gmx mdrun shell script", "should_trigger": false},
+  {"query": "How do I calculate RMSD with gmx rms?", "should_trigger": false},
+  {"query": "Analyze these FEP windows with BAR or MBAR", "should_trigger": false},
+  {"query": "Run an OpenMM simulation from this inline PDB", "should_trigger": false},
+  {"query": "Predict a protein structure with Boltz2", "should_trigger": false},
+  {"query": "Dock this ligand into a protein with DiffDock", "should_trigger": false},
+  {"query": "Visualize a trajectory in VMD", "should_trigger": false},
+  {"query": "Prepare a GROMACS topology and solvate the system with pdb2gmx", "should_trigger": false},
+  {"query": "Explain molecular dynamics integration algorithms in general", "should_trigger": false}
+]

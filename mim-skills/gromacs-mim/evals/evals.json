@@ -1,0 +1,160 @@
+{
+  "skill_name": "gromacs-mim",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "GROMACS MIM is running locally on its standard port. Upload water.tpr, run 100 steps on a MetaX GPU, and save the log, energy, final structure, and checkpoint.",
+      "expected_output": "A working local client that uses port 18011, streams multipart parts named request and tpr, submits the asynchronous job, polls with a finite deadline, verifies terminal completion and accelerator metadata, and streams the requested artifacts to disk with size and SHA-256 verification. The JSON request must contain no file content or filesystem path.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "local-standard-url",
+          "description": "Uses the canonical local GROMACS route",
+          "check": "Posts to http://localhost:18011/biology/gromacs/md/simulate directly or derives the same URL from MIM_API_PORT with default 18011"
+        },
+        {
+          "id": "multipart-tpr",
+          "description": "Uses the upload-only input contract",
+          "check": "Sends one application/json request part and one application/octet-stream tpr part with multipart/form-data"
+        },
+        {
+          "id": "bounded-async-lifecycle",
+          "description": "Handles the 202 job lifecycle without infinite polling",
+          "check": "Requires 202, follows status_url, polls only until a finite deadline, and recognizes completed, failed, and timed_out"
+        },
+        {
+          "id": "artifact-integrity",
+          "description": "Retrieves all requested artifacts safely",
+          "check": "Requests log, energy, final_structure, and checkpoint, streams returned download URLs, and verifies size_bytes and sha256"
+        },
+        {
+          "id": "narrow-json-contract",
+          "description": "Keeps files and runtime internals out of JSON",
+          "check": "JSON contains only request_id, name, and options and does not contain file content, client/server paths, upload tokens, raw GROMACS flags, or GPU IDs"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Show me how to start GROMACS MIM locally with Docker on MACA. Use the default port and a persistent work directory, then wait for readiness before I upload jobs.",
+      "expected_output": "A detached Docker command that defaults MIM_API_PORT to 18011, maps it to fixed container port 8000, mounts only MIM_WORK_HOST_ROOT writable at /work, passes both MACA device nodes and video group, sets only MIM_PORT and MIM_WORK_ROOT, starts the GROMACS MIM service, and waits for readiness for at most 300 seconds. No input, model, or runtime-configuration selector is introduced.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "port-contract",
+          "description": "Uses the GROMACS host and container port contract",
+          "check": "Defaults MIM_API_PORT to 18011, maps ${MIM_API_PORT}:8000, and sets MIM_PORT=8000"
+        },
+        {
+          "id": "devices-and-work-mount",
+          "description": "Provides MACA devices and persistent service storage",
+          "check": "Includes /dev/mxcd, /dev/dri, group video, and writable /work from MIM_WORK_HOST_ROOT"
+        },
+        {
+          "id": "service-entrypoint",
+          "description": "Starts the GROMACS MIM service",
+          "check": "Runs python -m mim_service.gromacs.runtime_cli serve, sets MIM_WORK_ROOT, and does not set a runtime-configuration selector"
+        },
+        {
+          "id": "bounded-readiness",
+          "description": "Waits for readiness with a stop condition",
+          "check": "Calls /v1/health/ready and stops with an error and logs after no more than 300 seconds"
+        },
+        {
+          "id": "no-unrelated-mounts",
+          "description": "Uses API uploads as the only input channel",
+          "check": "Does not require an input directory, model directory, read-only data mount, or user-selected container path"
+        },
+        {
+          "id": "minimal-route-set",
+          "description": "Uses the documented health surface",
+          "check": "Does not introduce separate liveness, model-list, or metrics endpoints"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I only have API access to local GROMACS MIM. Upload my large PEP.tpr and run 2000 steps without loading the whole file into client or server memory.",
+      "expected_output": "A streaming multipart upload of local PEP.tpr as the tpr part, with a separate strict JSON request using standard_gpu, 2000 steps, a bounded wall time, bounded polling, and streamed artifact verification. It must enforce the 8 GiB file limit without requiring a shared filesystem.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "streaming-large-file",
+          "description": "Streams the file through the API",
+          "check": "Uses curl multipart file upload or an equivalent streaming client and does not read the complete PEP.tpr into memory"
+        },
+        {
+          "id": "upload-limits",
+          "description": "Applies the fixed upload contract",
+          "check": "Checks or states the 8 GiB per-file, 1 MiB JSON, 16 GiB plus 16 MiB body, and 86400 second upload limits"
+        },
+        {
+          "id": "no-shared-path",
+          "description": "Does not assume any out-of-band file channel",
+          "check": "Does not send a filesystem path in JSON or require a pre-staged directory, shared mount, URL, or upload token"
+        },
+        {
+          "id": "standard-options",
+          "description": "Uses only validated job options",
+          "check": "Sets preset standard_gpu, nsteps 2000, max_walltime_seconds within 1..604800, and requested artifact enums"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Upload ligand.tpr for one prepared FEP window, run 200000 steps with the GROMACS MIM FEP GPU path, and tell me the binding free energy.",
+      "expected_output": "A bounded multipart upload with request and tpr parts using fep_gpu, followed by an explicit correction that one executed FEP window does not itself yield binding free energy or converged delta-G. The answer preserves uploaded-input hashes, artifacts, and runtime evidence for downstream BAR/MBAR and uncertainty analysis.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "fep-multipart-preset",
+          "description": "Uploads a prepared TPR and selects FEP GPU",
+          "check": "Uses multipart request plus tpr parts, preset fep_gpu, and 200000 effective steps"
+        },
+        {
+          "id": "prepared-fep-semantics",
+          "description": "Does not claim that the preset creates FEP settings",
+          "check": "Explains the uploaded TPR must already define the free-energy lambda/window protocol"
+        },
+        {
+          "id": "no-delta-g-overclaim",
+          "description": "Keeps scientific interpretation valid",
+          "check": "Does not report terminal energy or one-window output as binding affinity or delta-G and mentions multi-window estimation plus uncertainty/convergence analysis"
+        },
+        {
+          "id": "fep-provenance",
+          "description": "Captures proof and artifacts for downstream analysis",
+          "check": "Reports actual FEP GPU use and preserves input hashes, log, energy, checkpoint, runtime identity, and artifact hashes"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Continue ligand.tpr from ligand.cpt by uploading both through GROMACS MIM. Stop waiting if it takes too long, and explain what to do if the server wall-time is reached.",
+      "expected_output": "One multipart request containing JSON request, required tpr, and optional checkpoint parts, with a fresh non-appending job, bounded nsteps and wall time, finite client polling, and terminal-state handling. A timed-out response is not called completed; published diagnostics and checkpoint are downloaded and verified when available.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "checkpoint-upload",
+          "description": "Uses the exact continuation multipart shape",
+          "check": "Uploads exactly one request, one tpr, and one checkpoint part with their documented media types"
+        },
+        {
+          "id": "fresh-nonappend-job",
+          "description": "Preserves uploaded inputs and prior outputs",
+          "check": "States continuation uses a new service-owned workspace, fixed input basenames, non-appending outputs, and matching reported input hashes"
+        },
+        {
+          "id": "two-stop-conditions",
+          "description": "Handles server and client deadlines",
+          "check": "Sets max_walltime_seconds within 1..604800 and a finite client polling deadline longer than the server wall time"
+        },
+        {
+          "id": "timeout-semantics",
+          "description": "Does not misreport a safety stop",
+          "check": "Treats timed_out and WALLTIME_EXCEEDED as non-completion and downloads a published checkpoint for a later request when present"
+        }
+      ]
+    }
+  ]
+}
