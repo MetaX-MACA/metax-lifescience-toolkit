@@ -46,8 +46,8 @@ if result.get("final_structure_pdb"):
 ## Custom ligand XML
 
 Use existing, mutually compatible PDB and ligand XML inputs. This example
-assumes a prepared periodic solvated complex containing box information and
-compatible, self-contained protein, water, and ligand XML files.
+assumes a prepared periodic solvated complex PDB containing a valid `CRYST1`
+record and compatible, self-contained protein, water, and ligand XML files.
 For a nonperiodic system select `NoCutoff` or `CutoffNonPeriodic` instead of `PME`.
 No server-side XML upload or data mount is needed.
 
@@ -102,19 +102,25 @@ docker run -d --rm --name "${MIM_CONTAINER_NAME:-openmm-mim}" \
   --device "${MIM_ACCELERATOR_DEVICE:-/dev/mxcd}" \
   --device "${MIM_RENDER_DEVICE:-/dev/dri}" \
   --group-add "${MIM_DEVICE_GROUP:-video}" \
+  -e MIM_OUTPUT_ROOT=/output \
+  -v "${OPENMM_OUTPUT_HOST_ROOT:-/tmp/openmm-runs}:/output:rw" \
   -p "${MIM_API_PORT}:8000" \
   "${MIM_IMAGE}"
 
-curl -f "http://localhost:${MIM_API_PORT}/v1/health/ready"
+for _ in $(seq 1 30); do
+  curl -sf "http://localhost:${MIM_API_PORT}/v1/health/ready" && break
+  sleep 1
+done
 ```
 
 Then submit with `OPENMM_MIM_BASE_URL=http://localhost:${MIM_API_PORT}` using the
 Python pattern above.
 
 Default OpenMM MIM requests with inline PDB content do not need a model or data
-mount. If using `structure.path` or other supported external inputs, add a read-only mount such as
+mount. If using `structure.path`, add a read-only mount such as
 `-v "${OPENMM_DATA_HOST_ROOT}:/data:ro"` and reference `/data/...` paths in the
-payload.
+payload. (Force-field XMLs and resume checkpoints are always passed inline, not
+by file path.)
 
 For prepared periodic fixtures, such as the OpenMM examples that include
 `CRYST1`, set `nonbonded_method` to `"PME"` and include the appropriate cutoff.
@@ -135,18 +141,42 @@ payload.update({
 In MACA validation, CPU fallback should be reported as a warning or failure
 unless explicitly selected.
 
-## Save returned artifacts
+## Async job submit, poll, and download artifacts
 
 ```python
+import time
 from pathlib import Path
+import requests
 
-for artifact in result.get("artifacts", []):
-    name = artifact.get("name") or artifact.get("type") or "artifact"
-    path = artifact.get("path") or artifact.get("url")
-    print(name, path)
+submit = requests.post(
+    f"{base_url}/biology/openmm/md/submit",
+    json={**payload, "name": "prod-1", "outputs": ["pdb", "trajectory", "state_data", "checkpoint"], "trajectory_interval": 250, "state_data_interval": 250},
+    timeout=60,
+)
+submit.raise_for_status()
+job_id = submit.json()["job_id"]
 
+while True:
+    poll = requests.get(f"{base_url}/biology/openmm/md/jobs/{job_id}", timeout=30)
+    poll.raise_for_status()
+    job = poll.json()
+    if job["status"] in {"completed", "failed", "cancelled"}:
+        break
+    time.sleep(1.0)
+
+assert job["status"] == "completed", job.get("error")
+for artifact in job.get("artifacts", []):
+    if artifact.get("url"):
+        r = requests.get(f"{base_url}{artifact['url']}", timeout=120)
+        r.raise_for_status()
+        Path(artifact["name"]).write_bytes(r.content)
+
+result = job.get("result") or {}
 if result.get("final_structure_pdb"):
     Path("final.pdb").write_text(result["final_structure_pdb"], encoding="utf-8")
+if result.get("final_checkpoint"):
+    # For checkpoint_format="chk", base64.b64decode(...) and write bytes to final.chk
+    Path("final_state.xml").write_text(result["final_checkpoint"], encoding="utf-8")
 ```
 
 ## Minimal health and models check
@@ -155,7 +185,10 @@ if result.get("final_structure_pdb"):
 import os
 import requests
 
-base_url = os.environ.get("OPENMM_MIM_BASE_URL", "http://localhost:18007")
+base_url = os.environ.get(
+    "OPENMM_MIM_BASE_URL",
+    f"http://localhost:{os.environ.get('MIM_API_PORT', '18007')}",
+)
 for route in ["/v1/health/live", "/v1/health/ready", "/v1/models"]:
     response = requests.get(base_url + route, timeout=30)
     print(route, response.status_code, response.text[:300])

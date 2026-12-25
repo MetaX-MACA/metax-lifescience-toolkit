@@ -6,9 +6,10 @@ Check:
 
 - `GET /v1/health/live` returns a successful liveness status; obtain model IDs
   from `/v1/models` and schema capabilities from `/openapi.json`.
-- `GET /v1/health/ready` returns HTTP 200 and readiness true. Some deployments expose diagnostic objects; use container
-  logs/runtime hardware inspection when details are absent. A true value alone
-  does not prove that an optional custom data file is mounted.
+- `GET /v1/health/ready` returns HTTP 200 with bare JSON `true` (or HTTP 503
+  with `false` when not ready). Inspect container logs or runtime hardware
+  commands for failure details. A `true` value alone does not prove that an
+  optional custom data file is mounted.
 - `GET /v1/models` includes an OpenMM MD model such as `openmm-8.0.0-md`.
 - `GET /v1/metrics` returns Prometheus-formatted metrics.
 
@@ -57,7 +58,9 @@ Default container tests should include one real OpenMM run:
    explicitly requested.
 6. Assert potential energy is finite.
 7. Assert returned step count matches the request.
-8. Assert final PDB or artifact metadata is present when `output_format` requests it.
+8. Assert `final_structure_pdb` is populated when `output_format == "pdb"`, and
+   downloadable `artifacts[].url` files are non-empty when `outputs` requests
+   trajectory/state_data/checkpoint/pdb artifacts.
 
 Smoke tests may use CPU in source-only environments, but container acceptance on
 MACA should prove accelerator visibility and real dynamics.
@@ -67,7 +70,9 @@ MACA should prove accelerator visibility and real dynamics.
 | Symptom | Likely cause | Next step |
 |---|---|---|
 | `422` during system creation | bad PDB, missing hydrogens, unsupported residue, missing force field | Report the exact OpenMM message and ask for prepared input |
-| readiness not ready | missing device, OpenMM import failure, bad profile | Inspect ready JSON and container logs |
+| `429 queue_full` | async pending queue reached `MIM_MAX_QUEUED_JOBS` (default 32) | Poll/cancel pending jobs or wait before re-submitting |
+| `503 engine_busy` | sync `/simulate` waited past `MIM_SYNC_LOCK_TIMEOUT_SECONDS` (default 5s) | Retry later or submit via `POST /biology/openmm/md/submit` |
+| `503 not_ready` | missing device, OpenMM import failure, or failed startup | Inspect container logs and `/dev/mxcd`, `/dev/dri` mounts |
 | CPU platform returned unexpectedly | CUDA/MACA device unavailable or fallback allowed | Check `/dev/mxcd`, `/dev/dri`, platform list, and profile |
 | NaN energy | unstable geometry, bad parameters, large timestep | minimize, reduce timestep, validate input parameters |
-| timeout | too many steps or large system | reduce steps or use async job API |
+| HTTP client timeout | too many steps or large system (server job may still run) | Reduce steps or use async job API (`/submit`, `/jobs/{job_id}`) |

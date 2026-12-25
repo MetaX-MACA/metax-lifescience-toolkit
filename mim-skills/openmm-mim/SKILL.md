@@ -1,7 +1,7 @@
 ---
 name: openmm-mim
 description: >
-  Use OpenMM MIM for molecular dynamics simulation through a standardized MIM HTTP API or local Docker deployment. Invoke for OpenMM, MD simulation, PDB/Amber/Gromacs/CHARMM inputs, force fields, integrators, energies, trajectories, checkpoints, CUDA/MACA platforms, existing MIM API calls, local container tests, or creating/debugging an OpenMM MIM service.
+  Use OpenMM MIM for molecular dynamics simulation through a standardized MIM HTTP API or local Docker deployment. Invoke for OpenMM, MD simulation, PDB inputs, built-in or inline XML force fields, integrators, NPT barostat, implicit solvent, restraints, alchemical FEP, energies, trajectories, checkpoints, async jobs, CUDA/MACA platforms, existing MIM API calls, local container tests, or creating/debugging an OpenMM MIM service.
 license: Apache-2.0 OR CC-BY-4.0
 ---
 
@@ -48,6 +48,8 @@ docker run -d --rm --name "${MIM_CONTAINER_NAME:-openmm-mim}" \
   --device "${MIM_ACCELERATOR_DEVICE:-/dev/mxcd}" \
   --device "${MIM_RENDER_DEVICE:-/dev/dri}" \
   --group-add "${MIM_DEVICE_GROUP:-video}" \
+  -e MIM_OUTPUT_ROOT=/output \
+  -v "${OPENMM_OUTPUT_HOST_ROOT:-/tmp/openmm-runs}:/output:rw" \
   -p "${MIM_API_PORT}:8000" \
   "${MIM_IMAGE}"
 ```
@@ -65,9 +67,12 @@ structure file inside the container:
 -v "${OPENMM_DATA_HOST_ROOT}:/data:ro"
 ```
 
-Use `/data/...` paths in `structure.path`. Custom force-field XML can be
-sent in the request without a data mount. Set `platform_name` and `precision`
-in the API request or selected profile.
+Use `/data/...` paths in `structure.path` (or the directory configured via
+`MIM_DATA_ROOT`). Custom force-field XML is sent inline via `forcefield_xmls`
+without a data mount. Mount an output volume (`-e MIM_OUTPUT_ROOT=/output -v ...:/output:rw`;
+defaults to `<work_root>/runs`) when persisting trajectories, logs, or
+checkpoints. Set `platform_name` in the request or active profile; `precision`
+defaults to `"mixed"` in the request schema when omitted.
 
 ## Request Pattern
 
@@ -75,7 +80,10 @@ in the API request or selected profile.
 import os
 import requests
 
-base_url = os.environ.get("OPENMM_MIM_BASE_URL", "http://localhost:18007")
+base_url = os.environ.get(
+    "OPENMM_MIM_BASE_URL",
+    f"http://localhost:{os.environ.get('MIM_API_PORT', '18007')}",
+)
 url = f"{base_url}/biology/openmm/md/simulate"
 
 payload = {
@@ -110,14 +118,19 @@ Payload essentials:
 - Keep short API requests bounded: minimize, run a small number of steps, and
   return summary metrics or a final PDB.
 - Use `nonbonded_method: "NoCutoff"` or `"CutoffNonPeriodic"` for generic
-  nonperiodic inline PDB smoke tests. Use `"PME"` only for prepared periodic
-  systems that provide box information such as `CRYST1` or explicit box vectors.
+  nonperiodic inline PDB smoke tests. Use `"PME"` (or `"CutoffPeriodic"` /
+  `"Ewald"`) only for prepared periodic PDB systems containing a valid `CRYST1`
+  record.
 - Use `platform_name: "CUDA"` for MACA/cu-bridge OpenMM images unless the
   deployment documents a different platform string.
 - Use `precision: "mixed"` by default. Use `double` only when the workflow needs
   accuracy over speed and the hardware supports it.
-- Do not request long production MD as a synchronous API call unless the service
-  explicitly documents long timeouts or async job endpoints.
+- For long production runs, use the built-in async job API (`POST /biology/openmm/md/submit`,
+  `GET /biology/openmm/md/jobs/{job_id}`, `POST /biology/openmm/md/jobs/{job_id}/cancel`,
+  `GET /biology/openmm/md/jobs/{job_id}/artifacts/{name}`) rather than blocking
+  `/biology/openmm/md/simulate`. Job records are held in-process (restarting
+  the server clears job IDs, while persisted run files remain on disk under
+  `MIM_OUTPUT_ROOT` keyed by `run_id`).
 - Do not invent force-field XMLs, ligand parameters, topology files, or
   equilibrated starting states. Ask for missing artifacts or use a documented
   fixture.
@@ -144,19 +157,31 @@ full request.
 
 ## Save And Report Output
 
-Preserve returned structure or trajectory artifacts when present:
+Preserve returned structures, checkpoints, and downloadable artifacts (filter
+for `artifact.get("url")` because echoed `structure.name` metadata entries have
+`url: null`):
 
 ```python
 from pathlib import Path
+import requests
 
 if data.get("final_structure_pdb"):
-    out = Path("openmm_final.pdb")
-    out.write_text(data["final_structure_pdb"], encoding="utf-8")
-    print(out)
+    Path("openmm_final.pdb").write_text(data["final_structure_pdb"], encoding="utf-8")
+
+if data.get("final_checkpoint"):
+    # For checkpoint_format="chk", base64.b64decode(...) and write bytes to final.chk
+    Path("final_state.xml").write_text(data["final_checkpoint"], encoding="utf-8")
 
 for artifact in data.get("artifacts", []):
-    print(artifact.get("name"), artifact.get("path") or artifact.get("url"))
+    if artifact.get("url"):
+        r = requests.get(f"{base_url}{artifact['url']}", timeout=120)
+        r.raise_for_status()
+        Path(artifact["name"]).write_bytes(r.content)
 ```
+
+For async jobs, poll `GET /biology/openmm/md/jobs/{job_id}` until `status` is
+`completed`, `failed`, or `cancelled`, then read inline fields from `job["result"]`
+and download files via `job["artifacts"][i]["url"]`.
 
 Report:
 
@@ -178,5 +203,6 @@ Report:
   large a timestep, or an unstable starting state.
 - Missing `/dev/mxcd` or `/dev/dri` should make local MACA readiness fail instead
   of silently falling back to CPU, unless CPU fallback is explicitly selected.
-- For long simulations, prefer an async job API, checkpointing, and mounted output
-  directories rather than one blocking HTTP request.
+- For long simulations, use the async job endpoints (`/submit`, `/jobs/{job_id}`,
+  `/cancel`), periodic checkpoints (`checkpoint_interval`), and a mounted
+  `MIM_OUTPUT_ROOT` directory rather than one blocking HTTP request.
